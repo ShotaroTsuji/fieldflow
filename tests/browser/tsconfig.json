@@ -1,0 +1,9 @@
+{
+  // Browser tests run code inside the page (page.evaluate), so they need DOM types.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM"]
+  },
+  "include": ["."],
+  "exclude": []
+}

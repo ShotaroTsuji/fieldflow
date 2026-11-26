@@ -1,0 +1,28 @@
+diagrams:
+  - id: book_inventory_flow
+    name: 書籍在庫管理 データフロー
+    description: |-
+      取次出荷データ・入荷検品実績・在庫引当要求から、更新後在庫・引当結果・補充発注提案・在庫移動履歴を作成するまでのフィールド単位のデータフロー。
+      現在庫と更新後在庫は同じ在庫レコード型の別メッセージ。在庫更新は自身が出力した実在庫数・引当済数から有効在庫数を算出する。
+    layout:
+      column_gap: 110
+      row_gap: 80
+      column_widths:
+        description: 170
+        operation_description: 170
+        logic: 210
+        field_name: 110
+        function: 130
+    placements:
+      - { ref: shipment, row: 0, column: 0 }
+      - { ref: stock_updater, row: 0, column: 1 }
+      - { ref: updated_stock, row: 0, column: 2 }
+      - { ref: reorder_planner, row: 0, column: 3 }
+      - { ref: reorder, row: 0, column: 4 }
+      - { ref: receipt, row: 1, column: 0 }
+      - { ref: movement_recorder, row: 1, column: 3 }
+      - { ref: movement, row: 1, column: 4 }
+      - { ref: current_stock, row: 2, column: 0 }
+      - { ref: reservation_allocator, row: 2, column: 1 }
+      - { ref: reservation_result, row: 2, column: 2 }
+      - { ref: reservation_request, row: 3, column: 0 }

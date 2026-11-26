@@ -1,0 +1,256 @@
+# 書籍注文サービス: Webストアの注文リクエストを受け付け、社内の注文データを作成し、
+# 在庫引当要求・決済与信要求・注文確認メールを生成するまでのフィールド単位のデータフロー。
+#
+# 1回の注文は1明細(1タイトル)として簡略化している。
+
+message_types:
+  - id: web_order_request
+    name: Web注文リクエスト
+    description: Webストアのフロントエンドから注文確定時に送信される JSON
+    group_columns:
+      - { id: category, name: 区分 }
+    fields:
+      - { id: request_id, name: リクエストID, type: string, length: "36", required: true, description: クライアント生成の UUID。二重送信の検知に使用, json_path: $.requestId }
+      - { id: ordered_at, name: 注文日時, type: string, required: true, description: ISO 8601 (オフセット付き), json_path: $.orderedAt }
+      - { id: member_id, name: 会員ID, type: string, length: "10", required: true, json_path: $.member.id }
+      - { id: email, name: メールアドレス, type: string, length: "254", required: true, json_path: $.member.email, pii: 個人情報 }
+      - { id: isbn, name: ISBN, type: string, length: "13", required: true, description: ISBN-13 (ハイフンなし), json_path: "$.items[0].isbn" }
+      - { id: quantity, name: 数量, type: integer, required: true, description: 1〜10, json_path: "$.items[0].quantity" }
+      - { id: list_price, name: 本体価格, type: integer, required: true, description: 税抜の定価 (円)。再販売価格維持制度により値引き不可, json_path: "$.items[0].listPrice" }
+      - { id: coupon_code, name: クーポンコード, type: string, length: "12", required: false, description: ポイント還元型クーポンのみ利用可, json_path: $.couponCode }
+      - { id: recipient_name, name: お届け先氏名, type: string, length: "40", required: true, json_path: $.shipping.name, pii: 個人情報 }
+      - { id: postal_code, name: 郵便番号, type: string, length: "7", required: true, json_path: $.shipping.postalCode, pii: 個人情報 }
+      - { id: prefecture, name: 都道府県, type: string, required: true, json_path: $.shipping.prefecture }
+      - { id: address_line, name: 市区町村・番地, type: string, length: "120", required: true, json_path: $.shipping.address, pii: 個人情報 }
+      - { id: phone, name: 電話番号, type: string, length: "15", required: true, json_path: $.shipping.phone, pii: 個人情報 }
+      - { id: payment_method, name: 支払方法, type: enum, required: true, description: CARD / CVS / COD, json_path: $.payment.method }
+      - { id: card_token, name: カードトークン, type: string, required: false, description: 決済代行会社が発行したトークン。カード番号は受け取らない, json_path: $.payment.cardToken }
+    groups:
+      - { id: request, name: リクエスト, column: category, fields: [request_id, ordered_at] }
+      - { id: member, name: 会員, column: category, fields: [member_id, email] }
+      - { id: item, name: 注文明細, column: category, fields: [isbn, quantity, list_price, coupon_code] }
+      - { id: shipping, name: お届け先, column: category, fields: [recipient_name, postal_code, prefecture, address_line, phone] }
+      - { id: payment, name: 支払, column: category, fields: [payment_method, card_token] }
+
+  - id: order
+    name: 注文
+    description: 注文サービスが管理する注文データ (orders テーブル)
+    group_columns:
+      - { id: category, name: 区分 }
+    fields:
+      - { id: order_id, name: 注文番号, type: string, length: "18", required: true, description: "ORD-yyyyMMdd-nnnnnn" }
+      - { id: member_id, name: 会員ID, type: string, length: "10", required: true }
+      - { id: ordered_at_jst, name: 注文日時 (JST), type: timestamp, required: true }
+      - { id: isbn, name: ISBN, type: string, length: "13", required: true }
+      - { id: quantity, name: 数量, type: integer, required: true }
+      - { id: subtotal, name: 商品小計, type: integer, required: true, description: 本体価格 × 数量 }
+      - { id: point_discount, name: ポイント値引, type: integer, required: true, description: クーポンによるポイント充当額 }
+      - { id: shipping_fee, name: 送料, type: integer, required: true }
+      - { id: tax, name: 消費税, type: integer, required: true, description: 税率10%、1円未満切り捨て }
+      - { id: total, name: 請求金額, type: integer, required: true }
+      - { id: shipping_prefecture, name: 配送先都道府県, type: string, required: true }
+      - { id: shipping_address, name: 配送先住所, type: string, length: "200", required: true, description: 〒・都道府県・住所・氏名を連結した宛名ラベル用文字列 }
+      - { id: payment_method, name: 支払方法, type: enum, required: true }
+      - { id: status, name: 注文ステータス, type: enum, required: true, description: RECEIVED / ALLOCATED / PAID / SHIPPED / CANCELLED }
+    groups:
+      - { id: header, name: 注文ヘッダ, column: category, fields: [order_id, member_id, ordered_at_jst] }
+      - { id: item, name: 明細, column: category, fields: [isbn, quantity] }
+      - { id: amount, name: 金額, column: category, fields: [subtotal, point_discount, shipping_fee, tax, total] }
+      - { id: delivery, name: 配送・支払, column: category, fields: [shipping_prefecture, shipping_address, payment_method] }
+
+  - id: stock_reservation_request
+    name: 在庫引当要求
+    description: 在庫管理サービスへ送る非同期メッセージ (inventory.reservation.requested)
+    fields:
+      - { id: reservation_id, name: 引当要求ID, type: string, length: "36", required: true }
+      - { id: order_id, name: 注文番号, type: string, length: "18", required: true }
+      - { id: isbn, name: ISBN, type: string, length: "13", required: true }
+      - { id: quantity, name: 数量, type: integer, required: true }
+      - { id: warehouse_code, name: 出荷倉庫, type: string, length: "4", required: true, description: CHB1 (千葉) / OSK1 (大阪) }
+
+  - id: payment_authorization_request
+    name: 決済与信要求
+    description: 決済代行会社の与信 API へのリクエスト
+    fields:
+      - { id: merchant_order_id, name: 加盟店注文番号, type: string, length: "18", required: true }
+      - { id: amount, name: 与信金額, type: integer, required: true, description: 税込 (円) }
+      - { id: card_token, name: カードトークン, type: string, required: true }
+      - { id: capture_mode, name: 売上確定方式, type: enum, required: true, description: "AUTH_ONLY: 出荷時に売上確定" }
+
+  - id: order_confirmation_mail
+    name: 注文確認メール
+    description: メール配信基盤へ渡す差し込みデータ
+    fields:
+      - { id: to, name: 宛先, type: string, required: true }
+      - { id: subject, name: 件名, type: string, required: true }
+      - { id: order_id, name: 注文番号, type: string, required: true }
+      - { id: total, name: 請求金額, type: string, required: true, description: "3桁区切り・円表記 (例: 1,980円)" }
+      - { id: delivery_estimate, name: お届け予定日, type: string, required: true }
+
+messages:
+  - { id: web_order, type: web_order_request, name: Web注文リクエスト, description: Webストア API が受信したリクエスト }
+  - { id: order, type: order, name: 注文 }
+  - { id: reservation_request, type: stock_reservation_request, name: 在庫引当要求 }
+  - { id: payment_request, type: payment_authorization_request, name: 決済与信要求 }
+  - { id: confirmation_mail, type: order_confirmation_mail, name: 注文確認メール }
+
+programs:
+  - id: order_intake
+    name: 注文受付
+    description: Web注文リクエストを検証し、注文データを作成する
+    group_columns:
+      - { id: function, name: 関数 }
+    operations:
+      - id: issue_order_id
+        name: 注文番号採番
+        outputs: [order.order_id]
+        description: 日付ごとの連番。リクエストIDで二重登録を防止する
+        expression: "'ORD-' + today('yyyyMMdd') + '-' + lpad(nextval('order_seq'), 6, '0')"
+      - id: check_duplicate
+        name: 二重送信チェック
+        inputs: [web_order.request_id]
+        description: 24時間以内に同じリクエストIDがあれば 409 を返す。出力なし
+      - id: copy_member
+        name: 会員設定
+        inputs: [web_order.member_id]
+        outputs: [order.member_id]
+      - id: convert_ordered_at
+        name: 注文日時変換
+        inputs: [web_order.ordered_at]
+        outputs: [order.ordered_at_jst]
+        expression: "toZone(parseIso(ordered_at), 'Asia/Tokyo')"
+      - id: copy_item
+        name: 明細設定
+        inputs: [web_order.isbn, web_order.quantity]
+        outputs: [order.isbn, order.quantity]
+        condition: isbn13CheckDigitValid(isbn)
+      - id: calc_subtotal
+        name: 小計計算
+        inputs: [web_order.list_price, web_order.quantity]
+        outputs: [order.subtotal]
+        expression: list_price * quantity
+      - id: apply_coupon
+        name: クーポン適用
+        inputs: [web_order.coupon_code, order.subtotal]
+        outputs: [order.point_discount]
+        condition: coupon_code が有効期限内
+        expression: "min(coupon.points, floor(subtotal * 0.1))"
+        description: 書籍は定価販売のため、値引きではなくポイント充当として扱う
+      - id: calc_shipping_fee
+        name: 送料計算
+        inputs: [web_order.prefecture, order.subtotal]
+        outputs: [order.shipping_fee]
+        expression: "subtotal >= 1500 ? 0 : (prefecture in REMOTE_AREAS ? 770 : 440)"
+        description: 本体1,500円以上で送料無料。沖縄・離島は割増
+      - id: calc_total
+        name: 税額・請求額計算
+        inputs: [order.subtotal, order.point_discount, order.shipping_fee]
+        outputs: [order.tax, order.total]
+        expression: "tax = floor((subtotal + shipping_fee) * 0.10); total = subtotal + shipping_fee + tax - point_discount"
+      - id: build_address
+        name: 宛名作成
+        inputs: [web_order.recipient_name, web_order.postal_code, web_order.prefecture, web_order.address_line]
+        outputs: [order.shipping_prefecture, order.shipping_address]
+        expression: "'〒' + formatPostal(postal_code) + ' ' + prefecture + address_line + ' ' + recipient_name + ' 様'"
+      - id: copy_payment_method
+        name: 支払方法設定
+        inputs: [web_order.payment_method]
+        outputs: [order.payment_method]
+        condition: payment_method = 'COD' の場合、請求金額 30万円以下
+      - id: init_status
+        name: ステータス初期化
+        outputs: [order.status]
+        expression: "'RECEIVED'"
+    groups:
+      - { id: accept, name: acceptRequest(), column: function, operations: [issue_order_id, check_duplicate, copy_member, convert_ordered_at, copy_item] }
+      - { id: amount, name: calculateAmount(), column: function, operations: [calc_subtotal, apply_coupon, calc_shipping_fee, calc_total] }
+      - { id: delivery, name: buildDelivery(), column: function, operations: [build_address, copy_payment_method, init_status] }
+
+  - id: stock_requester
+    name: 在庫引当要求作成
+    description: 注文確定イベントを受けて在庫管理サービスへ引当を要求する
+    operations:
+      - id: issue_reservation_id
+        name: 引当要求ID採番
+        outputs: [reservation_request.reservation_id]
+        expression: uuidv7()
+      - id: copy_order_item
+        name: 注文明細転記
+        inputs: [order.order_id, order.isbn, order.quantity]
+        outputs: [reservation_request.order_id, reservation_request.isbn, reservation_request.quantity]
+      - id: select_warehouse
+        name: 出荷倉庫決定
+        inputs: [order.shipping_prefecture]
+        outputs: [reservation_request.warehouse_code]
+        expression: "prefecture in WEST_JAPAN ? 'OSK1' : 'CHB1'"
+        description: 配送先から近い物流センターを選択する
+
+  - id: payment_requester
+    name: 決済与信
+    description: カード払いの注文について与信を取得する
+    operations:
+      - id: copy_order_id
+        name: 加盟店注文番号設定
+        inputs: [order.order_id]
+        outputs: [payment_request.merchant_order_id]
+      - id: set_amount
+        name: 与信金額設定
+        inputs: [order.total, order.payment_method]
+        outputs: [payment_request.amount]
+        condition: payment_method = 'CARD'
+      - id: copy_card_token
+        name: カードトークン設定
+        inputs: [web_order.card_token]
+        outputs: [payment_request.card_token]
+        description: 注文データにはトークンを保存せず、リクエストから直接渡す
+      - id: set_capture_mode
+        name: 売上確定方式設定
+        outputs: [payment_request.capture_mode]
+        expression: "'AUTH_ONLY'"
+
+  - id: mail_composer
+    name: 注文確認メール作成
+    operations:
+      - id: set_to
+        name: 宛先設定
+        inputs: [web_order.email]
+        outputs: [confirmation_mail.to]
+      - id: build_subject
+        name: 件名作成
+        inputs: [order.order_id]
+        outputs: [confirmation_mail.subject, confirmation_mail.order_id]
+        expression: "'【ブックストア】ご注文ありがとうございます (' + order_id + ')'"
+      - id: format_total
+        name: 請求金額整形
+        inputs: [order.total]
+        outputs: [confirmation_mail.total]
+        expression: "formatNumber(total, '#,##0') + '円'"
+      - id: estimate_delivery
+        name: お届け予定日算出
+        inputs: [order.ordered_at_jst, order.shipping_prefecture, reservation_request.warehouse_code]
+        outputs: [confirmation_mail.delivery_estimate]
+        expression: "addBusinessDays(ordered_at_jst, leadDays(warehouse_code, prefecture))"
+        description: 倉庫と配送先の組み合わせごとのリードタイム表を参照する
+
+diagrams:
+  - id: book_order_flow
+    name: 書籍注文 データフロー
+    description: Web注文リクエストから注文データを作成し、在庫引当要求・決済与信要求・注文確認メールを生成するまでの流れ。
+    layout:
+      column_gap: 120
+      row_gap: 80
+      column_widths:
+        description: 180
+        operation_description: 160
+        logic: 220
+        function: 130
+    placements:
+      - { ref: web_order, row: 0, column: 0 }
+      - { ref: order_intake, row: 0, column: 1 }
+      - { ref: order, row: 0, column: 2 }
+      - { ref: stock_requester, row: 0, column: 3 }
+      - { ref: reservation_request, row: 0, column: 4 }
+      - { ref: payment_requester, row: 1, column: 3 }
+      - { ref: payment_request, row: 1, column: 4 }
+      - { ref: mail_composer, row: 2, column: 3 }
+      - { ref: confirmation_mail, row: 2, column: 4 }

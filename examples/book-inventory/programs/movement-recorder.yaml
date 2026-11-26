@@ -1,0 +1,21 @@
+programs:
+  - id: movement_recorder
+    name: 在庫移動記録
+    description: 入荷による在庫の増加を在庫移動履歴に追記する
+    operations:
+      - id: issue_movement_id
+        name: 移動ID採番
+        outputs: [movement.movement_id]
+        expression: ulid()
+      - id: copy_receipt
+        name: 入荷実績転記
+        inputs: [receipt.receipt_id, receipt.isbn, receipt.received_qty, receipt.received_at]
+        outputs: [movement.reference_no, movement.isbn, movement.quantity_delta, movement.occurred_at]
+      - id: copy_warehouse
+        name: 倉庫コード設定
+        inputs: [updated_stock.warehouse_code]
+        outputs: [movement.warehouse_code]
+      - id: set_movement_type
+        name: 移動区分設定
+        outputs: [movement.movement_type]
+        expression: "'RECEIVE'"

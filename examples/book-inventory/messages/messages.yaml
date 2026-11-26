@@ -1,0 +1,9 @@
+messages:
+  - { id: shipment, type: distributor_shipment, name: 取次出荷データ }
+  - { id: receipt, type: inbound_receipt, name: 入荷検品実績 }
+  - { id: current_stock, type: stock_snapshot, name: 現在庫, description: 更新前の在庫レコード }
+  - { id: reservation_request, type: stock_reservation_request, name: 在庫引当要求 }
+  - { id: updated_stock, type: stock_snapshot, name: 更新後在庫, description: 現在庫と同じ在庫レコード型の別メッセージ }
+  - { id: reservation_result, type: reservation_result, name: 引当結果 }
+  - { id: reorder, type: reorder_proposal, name: 補充発注提案 }
+  - { id: movement, type: stock_movement, name: 在庫移動履歴 }

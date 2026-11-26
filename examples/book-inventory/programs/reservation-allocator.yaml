@@ -1,0 +1,29 @@
+programs:
+  - id: reservation_allocator
+    name: 在庫引当
+    description: 注文サービスからの引当要求に対し、現在庫の有効在庫から引き当てる。不足分は取り寄せとする
+    operations:
+      - id: check_warehouse
+        name: 倉庫照合
+        inputs: [reservation_request.warehouse_code, current_stock.warehouse_code]
+        description: 要求された倉庫の在庫レコードかを確認する。不一致は要求エラー (出力なし)
+      - id: copy_ids
+        name: 識別子設定
+        inputs: [reservation_request.reservation_id, reservation_request.order_id]
+        outputs: [reservation_result.reservation_id, reservation_result.order_id]
+      - id: allocate
+        name: 引当数計算
+        inputs: [reservation_request.quantity, current_stock.available]
+        outputs: [reservation_result.allocated_qty, reservation_result.backorder_qty]
+        expression: "allocated_qty = min(quantity, available); backorder_qty = quantity - allocated_qty"
+      - id: decide_result
+        name: 引当結果判定
+        inputs: [reservation_result.allocated_qty, reservation_result.backorder_qty]
+        outputs: [reservation_result.result]
+        expression: "backorder_qty = 0 ? 'ALLOCATED' : (allocated_qty > 0 ? 'PARTIAL' : 'BACKORDERED')"
+      - id: estimate_ship_date
+        name: 出荷予定日算出
+        inputs: [reservation_request.warehouse_code, reservation_result.backorder_qty]
+        outputs: [reservation_result.expected_ship_date]
+        expression: "backorder_qty > 0 ? addBusinessDays(today(), 7) : nextShipDay(warehouse_code)"
+        description: 取り寄せは取次からの入荷に通常 5〜7 営業日。在庫分は倉庫の締め時刻 (14時) で当日か翌営業日

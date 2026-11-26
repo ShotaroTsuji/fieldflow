@@ -1,0 +1,70 @@
+programs:
+  - id: stock_updater
+    name: 在庫更新
+    description: 入荷検品実績と引当結果を現在庫に反映し、更新後在庫を作成する。ISBN × 倉庫ごとに1トランザクションで実行する
+    group_columns:
+      - { id: function, name: 関数 }
+    operations:
+      - id: match_slip
+        name: 伝票照合
+        inputs: [shipment.slip_no, receipt.slip_no]
+        description: 取次出荷データと検品実績を伝票番号で突き合わせる。不一致は例外キューへ送り、在庫には反映しない (出力なし)
+      - id: carry_keys
+        name: キー引継ぎ
+        inputs: [current_stock.isbn, current_stock.warehouse_code]
+        outputs: [updated_stock.isbn, updated_stock.warehouse_code]
+      - id: set_location
+        name: ロケーション更新
+        inputs: [receipt.location_code]
+        outputs: [updated_stock.location_code]
+        condition: received_qty > 0
+      - id: split_jan2
+        name: 書籍JANコード分解
+        inputs: [shipment.jan2]
+        outputs: [updated_stock.c_code, updated_stock.list_price]
+        description: 1項目から Cコードと本体価格を取り出す
+        expression: "c_code = jan2[3:7]; list_price = toInt(jan2[7:12])"
+      - id: add_on_hand
+        name: 実在庫加算
+        inputs: [current_stock.on_hand, receipt.received_qty, receipt.damaged_qty]
+        outputs: [updated_stock.on_hand]
+        expression: on_hand + received_qty
+        description: 汚破損分は格納せず返品処理へ回すため加算しない (damaged_qty は検算のみ)
+      - id: add_consignment
+        name: 委託在庫加算
+        inputs: [current_stock.consignment_qty, shipment.trade_terms, receipt.received_qty]
+        outputs: [updated_stock.consignment_qty]
+        condition: trade_terms in (1, 3) (委託・常備)
+        expression: consignment_qty + received_qty
+      - id: add_allocated
+        name: 引当数加算
+        inputs: [current_stock.allocated, reservation_result.allocated_qty]
+        outputs: [updated_stock.allocated]
+        expression: allocated + allocated_qty
+      - id: settle_on_order
+        name: 発注残消込
+        inputs: [current_stock.on_order, receipt.received_qty, receipt.damaged_qty]
+        outputs: [updated_stock.on_order]
+        expression: max(0, on_order - received_qty - damaged_qty)
+      - id: calc_available
+        name: 有効在庫算出
+        inputs: [updated_stock.on_hand, updated_stock.allocated]
+        outputs: [updated_stock.available]
+        expression: max(0, on_hand - allocated)
+      - id: decide_status
+        name: 在庫ステータス判定
+        inputs: [updated_stock.available, updated_stock.on_order]
+        outputs: [updated_stock.stock_status]
+        expression: "available > 0 ? 'IN_STOCK' : (on_order > 0 ? 'BACKORDER' : 'OUT_OF_STOCK')"
+      - id: set_received_at
+        name: 最終入荷日時設定
+        inputs: [receipt.received_at]
+        outputs: [updated_stock.last_received_at]
+      - id: stamp_updated_at
+        name: 更新日時設定
+        outputs: [updated_stock.updated_at]
+        expression: now()
+    groups:
+      - { id: receive, name: applyReceipt(), column: function, operations: [match_slip, carry_keys, set_location, split_jan2, add_on_hand, add_consignment] }
+      - { id: allocate, name: applyAllocation(), column: function, operations: [add_allocated, settle_on_order] }
+      - { id: recalc, name: recalculate(), column: function, operations: [calc_available, decide_status, set_received_at, stamp_updated_at] }

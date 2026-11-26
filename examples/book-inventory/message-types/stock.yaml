@@ -1,0 +1,32 @@
+# 在庫のメッセージ型。更新前の現在庫と更新後在庫の2つのメッセージで再利用する。
+
+message_types:
+  - id: stock_snapshot
+    name: 在庫レコード
+    description: 倉庫 × ISBN 単位の在庫 (stocks テーブル)
+    group_columns:
+      - { id: category, name: 区分 }
+      - { id: value_kind, name: 値の種類 }
+    fields:
+      - { id: isbn, name: ISBN, type: string, length: "13", required: true }
+      - { id: warehouse_code, name: 倉庫コード, type: string, length: "4", required: true }
+      - { id: location_code, name: ロケーション, type: string, length: "8", required: false }
+      - { id: c_code, name: Cコード, type: string, length: "4", required: false, description: "販売対象・発行形態・内容の分類 (例: 0055 = 一般・単行本・コンピュータ)" }
+      - { id: list_price, name: 本体価格, type: integer, required: true }
+      - { id: on_hand, name: 実在庫数, type: integer, required: true, description: 棚にある良品の冊数 }
+      - { id: consignment_qty, name: 委託在庫数, type: integer, required: true, description: 実在庫のうち委託・常備で仕入れた冊数 (返品可能) }
+      - { id: allocated, name: 引当済数, type: integer, required: true, description: 出荷待ちの注文に引き当て済みの冊数 }
+      - { id: on_order, name: 発注残, type: integer, required: true, description: 取次へ発注済みで未入荷の冊数 }
+      - { id: available, name: 有効在庫数, type: integer, required: true, description: 新規注文に引き当て可能な冊数 }
+      - { id: stock_status, name: 在庫ステータス, type: enum, required: true, description: IN_STOCK / BACKORDER / OUT_OF_STOCK }
+      - { id: last_received_at, name: 最終入荷日時, type: timestamp, required: false }
+      - { id: updated_at, name: 更新日時, type: timestamp, required: true }
+    groups:
+      - { id: key, name: 識別, column: category, fields: [isbn, warehouse_code, location_code] }
+      - { id: product, name: 商品属性, column: category, fields: [c_code, list_price] }
+      - { id: quantity, name: 数量, column: category, fields: [on_hand, consignment_qty, allocated, on_order, available] }
+      - { id: control, name: 管理, column: category, fields: [stock_status, last_received_at, updated_at] }
+      - { id: master, name: マスタ値, column: value_kind, fields: [isbn, warehouse_code, location_code, c_code, list_price] }
+      - { id: recorded, name: 記録値, column: value_kind, fields: [on_hand, consignment_qty, allocated, on_order], description: 入出荷の実績を積み上げた値 }
+      - { id: derived, name: 算出値, column: value_kind, fields: [available, stock_status], description: 記録値から毎回計算し直す値 }
+      - { id: system, name: システム, column: value_kind, fields: [last_received_at, updated_at] }

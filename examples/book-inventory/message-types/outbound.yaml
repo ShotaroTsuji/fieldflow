@@ -1,0 +1,47 @@
+# 引当・補充発注・在庫移動のメッセージ型。
+
+message_types:
+  - id: stock_reservation_request
+    name: 在庫引当要求
+    description: 注文サービスから受信する非同期メッセージ (inventory.reservation.requested)
+    fields:
+      - { id: reservation_id, name: 引当要求ID, type: string, length: "36", required: true }
+      - { id: order_id, name: 注文番号, type: string, length: "18", required: true }
+      - { id: isbn, name: ISBN, type: string, length: "13", required: true }
+      - { id: quantity, name: 数量, type: integer, required: true }
+      - { id: warehouse_code, name: 出荷倉庫, type: string, length: "4", required: true }
+
+  - id: reservation_result
+    name: 引当結果
+    description: 注文サービスへ返す非同期メッセージ (inventory.reservation.completed)
+    fields:
+      - { id: reservation_id, name: 引当要求ID, type: string, length: "36", required: true }
+      - { id: order_id, name: 注文番号, type: string, length: "18", required: true }
+      - { id: result, name: 引当結果, type: enum, required: true, description: ALLOCATED / PARTIAL / BACKORDERED }
+      - { id: allocated_qty, name: 引当数, type: integer, required: true }
+      - { id: backorder_qty, name: 取り寄せ数, type: integer, required: true, description: 在庫不足分。取次へ客注として発注する }
+      - { id: expected_ship_date, name: 出荷予定日, type: date, required: true }
+
+  - id: reorder_proposal
+    name: 補充発注提案
+    description: 仕入担当者が承認すると取次への発注データになる
+    fields:
+      - { id: proposal_id, name: 提案ID, type: string, length: "20", required: true }
+      - { id: isbn, name: ISBN, type: string, length: "13", required: true }
+      - { id: distributor_code, name: 発注先取次, type: string, length: "4", required: true }
+      - { id: order_qty, name: 発注数, type: integer, required: true }
+      - { id: order_type, name: 発注区分, type: enum, required: true, description: "CUSTOMER: 客注 / REPLENISH: 補充" }
+      - { id: reason, name: 発注理由, type: string, required: true }
+      - { id: proposed_at, name: 提案日時, type: timestamp, required: true }
+
+  - id: stock_movement
+    name: 在庫移動履歴
+    description: 在庫数の増減をすべて記録する追記専用のログ (棚卸差異の調査に使用)
+    fields:
+      - { id: movement_id, name: 移動ID, type: string, length: "26", required: true, description: ULID }
+      - { id: isbn, name: ISBN, type: string, length: "13", required: true }
+      - { id: warehouse_code, name: 倉庫コード, type: string, length: "4", required: true }
+      - { id: movement_type, name: 移動区分, type: enum, required: true, description: RECEIVE / SHIP / RETURN / DAMAGE / ADJUST }
+      - { id: quantity_delta, name: 増減数, type: integer, required: true }
+      - { id: reference_no, name: 参照番号, type: string, length: "20", required: true, description: 検品ID・出荷ID など発生元の番号 }
+      - { id: occurred_at, name: 発生日時, type: timestamp, required: true }
