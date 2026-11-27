@@ -163,24 +163,23 @@ YAML ─▶ parser/yaml.ts ─▶ domain/model.ts ─▶ validation/{validator,r
 * **Routing.**
   * The router runs A* over a sparse orthogonal grid. The grid lines are the table edges ± a clearance, the port rows, and evenly spaced lanes in the free channels between grid rows and columns.
   * Tables are hard obstacles. Bends, crossings, running along an unrelated line, and touching an unrelated line or another port's stub all add cost.
+  * Running parallel to an unrelated line, or bending next to one, closer than `minSeparation` (8px) also adds cost. Without it, two lines could take grid coordinates only a few pixels apart (port rows, clearance lines) and look as if they touched.
   * Edges that share a source port (a branch) or a target port (a merge) can share segments cheaply. Their split and merge points get a dot, which distinguishes them from plain crossings.
-  * Edges that still conflict are ripped up and rerouted.
+  * Edges that still conflict, or run too close to an unrelated line, are ripped up and rerouted.
   * **Crossing reduction.**
     * Edges are routed short bundles first, so long lines go around short ones instead of cutting through them.
     * After routing, edges linked by shared ports are grouped into nets. Every net involved in a crossing is rerouted with all other lines in place, and every pair of crossing nets is rerouted together in both orders, which lets two lines swap lanes.
-    * A move is kept only if it improves the global score (conflicts first, then crossings, then length and bends), so the result never gets worse.
+    * A move is kept only if it improves the global score (conflicts first, then lines closer than `minSeparation`, then crossings, then length and bends), so the result never gets worse.
     * This runs once, on the final layout, with each search limited to a window around the lines being moved.
-    * On the samples it removes about 50–75% of the crossings that sequential routing leaves (book order 80 → 40, book inventory 133 → 68, large message 837 → 229). `RoutingResult.crossings` reports the number of crossing points that remain.
+    * On the samples it removes about 45–70% of the crossings that sequential routing leaves (book order 81 → 46, book inventory 146 → 71, large message 837 → 262). `RoutingResult.crossings` reports the number of crossing points that remain.
   * Column gaps are sized up front from an estimate of the lanes they need, then widened further if routing still runs out of room.
   * Ports are on the left and right edges of each row. The router uses right→left for tables to the right, left→right for tables to the left, and right→right for tables stacked in the same column.
+  * When one side of a row has both outgoing and incoming lines, it is split into two ports 5px above and below the row centre, so the lines do not share a stub. The upper port goes to the lines whose other ends are higher on average.
   * Every iteration order is fixed, so the same input always produces the same output.
 
 ## Scope
 
-Phases 1, 2 and 4 of DESIGN.md are implemented, plus most of Phase 3:
-* Phase 3: obstacle avoidance, lane separation, shared branch paths, automatic gap widening.
-* Phase 3 crossing reduction: global rip-up-and-reroute of crossing nets and net pairs (see above).
-* Phase 4, complete: loading a specification split across several files, several diagrams from one specification, and the field definition document, field mapping list and program specifications.
+DESIGN.md describes the implemented design, including the routing algorithm and its default parameters.
 
 Limitations:
 * Crossing reduction is a local search. It finds many avoidable crossings but does not guarantee the minimum, and it does not reorder tables or rows (rows follow the specification order).
