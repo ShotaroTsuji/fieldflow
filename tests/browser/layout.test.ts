@@ -6,6 +6,7 @@ import { loadSpecification, parseSpecification } from "../../src/parser/yaml.js"
 import { layoutAndRoute } from "../../src/pipeline.js";
 import { htmlId } from "../../src/renderer/escape.js";
 import { renderHtml } from "../../src/renderer/html.js";
+import type { Point, RoutedEdge } from "../../src/diagram/model.js";
 import { launchBrowser } from "./browser.js";
 
 /**
@@ -138,6 +139,79 @@ describe("rendered layout matches the computed geometry", () => {
 
   it("text that is hard to estimate", async () => {
     await expectBrowserMatchesLayout(parseSpecification(STRESS_SPEC, "stress.yaml"), "stress");
+  });
+});
+
+describe("line selection", () => {
+  /** Midpoints of route segments that no other line passes within `gap` px of, one per edge. */
+  function clickablePoints(routes: RoutedEdge[], gap: number): Array<{ edgeId: string; point: Point }> {
+    const distance = (p: Point, a: Point, b: Point) => {
+      const dx = Math.max(Math.min(a.x, b.x) - p.x, 0, p.x - Math.max(a.x, b.x));
+      const dy = Math.max(Math.min(a.y, b.y) - p.y, 0, p.y - Math.max(a.y, b.y));
+      return Math.hypot(dx, dy);
+    };
+    const result: Array<{ edgeId: string; point: Point }> = [];
+    for (const route of routes) {
+      const others = routes.filter((r) => r !== route);
+      for (const [k, a] of route.points.slice(0, -1).entries()) {
+        const b = route.points[k + 1]!;
+        const point = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const free = others.every((o) => o.points.slice(0, -1).every((c, m) => distance(point, c, o.points[m + 1]!) > gap));
+        if (free) {
+          result.push({ edgeId: route.edgeId, point });
+          break;
+        }
+      }
+    }
+    return result;
+  }
+
+  it("highlights the clicked line with every line joined to it until something else is clicked", async () => {
+    const { routing, html } = checkDiagram(await loadSpecification(["examples/book-order.yaml"]), "book_order_flow");
+    await page.setContent(html, { waitUntil: "load" });
+    const origin = await page.evaluate(() => {
+      const r = document.querySelector(".diagram")!.getBoundingClientRect();
+      return { x: r.left + window.scrollX, y: r.top + window.scrollY };
+    });
+    const netOf = new Map(routing.routes.map((r) => [r.edgeId, r.net]));
+    const netMembers = (edgeId: string) =>
+      routing.routes.filter((r) => r.net === netOf.get(edgeId)).map((r) => r.edgeId).sort();
+    const candidates = clickablePoints(routing.routes, 10);
+    // A line of a branching net, then a line of another net.
+    const first = candidates.find((c) => netMembers(c.edgeId).length > 2)!;
+    const second = candidates.find((c) => netOf.get(c.edgeId) !== netOf.get(first.edgeId))!;
+    expect(first).toBeDefined();
+    expect(second).toBeDefined();
+    const netCount = new Set(netOf.values()).size;
+
+    const click = async (p: Point) => {
+      const target = { x: origin.x + p.x, y: origin.y + p.y };
+      await page.evaluate(({ x, y }) => window.scrollTo(Math.max(0, x - 400), Math.max(0, y - 300)), target);
+      const scroll = await page.evaluate(() => ({ x: window.scrollX, y: window.scrollY }));
+      await page.mouse.click(target.x - scroll.x, target.y - scroll.y);
+    };
+    const state = () =>
+      page.evaluate(() => {
+        const net = document.activeElement?.closest(".ff-net");
+        const lines = [...(net?.querySelectorAll<SVGPathElement>("path[data-edge]") ?? [])];
+        const nets = [...document.querySelectorAll<SVGGElement>(".ff-net")];
+        return {
+          selected: lines.map((l) => l.dataset.edge!).sort(),
+          widths: [...new Set(lines.map((l) => getComputedStyle(l).strokeWidth))],
+          faded: nets.filter((g) => getComputedStyle(g).opacity !== "1").length,
+        };
+      });
+
+    await click(first.point);
+    expect(await state()).toEqual({ selected: netMembers(first.edgeId), widths: ["3px"], faded: netCount - 1 });
+
+    await click(second.point);
+    expect(await state()).toEqual({ selected: netMembers(second.edgeId), widths: ["3px"], faded: netCount - 1 });
+
+    // A table cell is not part of any line: the selection is cleared.
+    const cell = await page.locator("section.ff-table td").first().boundingBox();
+    await page.mouse.click(cell!.x + 5, cell!.y + 5);
+    expect(await state()).toEqual({ selected: [], widths: [], faded: 0 });
   });
 });
 

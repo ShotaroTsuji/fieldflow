@@ -2,7 +2,7 @@
 
 Generates **static HTML field-level data flow diagrams** from a YAML specification of message formats and the programs that transform them (see [DESIGN.md](DESIGN.md)).
 
-Messages and programs are drawn as tables laid out on a grid, like tables pasted onto a spreadsheet. Orthogonal SVG lines connect individual **rows**: each field connects to the operations that read it, and each operation connects to the fields it writes. The output is a single HTML file with no JavaScript and no external resources. Its text can be selected and found with the browser's page search.
+Messages and programs are drawn as tables laid out on a grid, like tables pasted onto a spreadsheet. Orthogonal SVG lines connect individual **rows**: each field connects to the operations that read it, and each operation connects to the fields it writes. The output is a single HTML file with no JavaScript and no external resources. Its text can be selected and found with the browser's page search. Clicking a line highlights it together with every line joined to it at branch / merge points (with CSS `:focus`), and clicking anywhere else clears the highlight.
 
 From the same specification it also generates cross-linked documents: field definitions, a field mapping list and program specifications.
 

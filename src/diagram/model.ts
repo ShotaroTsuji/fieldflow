@@ -102,6 +102,16 @@ export interface RoutedEdge {
   edgeId: string;
   kind?: EdgeKind;
   points: Point[];
+  /**
+   * Edges linked by shared source or target ports, directly or through other
+   * edges, are drawn as one tree and share a net id.
+   */
+  net: number;
+}
+
+/** A point where edges of one net split or merge. */
+export interface Junction extends Point {
+  net: number;
 }
 
 export function portId(tableId: string, rowId: string, side: Side): string {

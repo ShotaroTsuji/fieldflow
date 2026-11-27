@@ -109,6 +109,13 @@ td.ff-group { background: #f8fafc; font-weight: 600; }
 .ff-edge.output { stroke: var(--ff-output); }
 .ff-edge.fallback { stroke-dasharray: 4 3; }
 .ff-junction { fill: ${COLORS.junction}; stroke: #fff; stroke-width: 1; }
+/* Selecting lines without JavaScript: clicking a line focuses its net (the
+   lines joined by branch / merge points), which is highlighted while the
+   others fade until something else is clicked. */
+.ff-hit { fill: none; stroke: transparent; stroke-width: 8; pointer-events: stroke; cursor: pointer; }
+.ff-net { outline: none; }
+.ff-net:focus .ff-edge { stroke-width: 3; }
+.connections:focus-within .ff-net:not(:focus) { opacity: 0.2; }
 
 .ff-diagnostics { margin: 0 48px 32px; font-size: 12px; color: #92400e; }
 @media print { html, body { background: #fff; } .ff-nav { display: none; } .ff-table { box-shadow: none; } }

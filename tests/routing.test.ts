@@ -91,6 +91,9 @@ describe("orthogonal router", () => {
     // ...and a junction dot is placed where they split.
     const onBoth = result.routing.junctions.filter((j) => onRoute(toStock.points, j) && onRoute(toPayment.points, j));
     expect(onBoth.length).toBeGreaterThan(0);
+    // The branch is one net, and its junctions belong to it.
+    expect(toStock.net).toBe(toPayment.net);
+    for (const junction of onBoth) expect(junction.net).toBe(toStock.net);
   });
 
   it("does not mark plain crossings or unrelated parallel lines as junctions", () => {

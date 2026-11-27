@@ -1,4 +1,13 @@
-import { portId, type Edge, type EdgeKind, type Point, type Rectangle, type RoutedEdge, type Side } from "../diagram/model.js";
+import {
+  portId,
+  type Edge,
+  type EdgeKind,
+  type Junction,
+  type Point,
+  type Rectangle,
+  type RoutedEdge,
+  type Side,
+} from "../diagram/model.js";
 import { rectBottom, rectRight, type PortGeometry } from "../layout/geometry.js";
 import type { Interval } from "../layout/grid.js";
 
@@ -82,7 +91,7 @@ export interface ChannelUsage {
 export interface RoutingResult {
   routes: RoutedEdge[];
   /** Points where compatible edges split or merge (drawn as dots). */
-  junctions: Point[];
+  junctions: Junction[];
   /** Edges for which no obstacle-free route was found (drawn with a fallback path). */
   unrouted: string[];
   /** Points where unrelated lines cross. */
@@ -342,20 +351,21 @@ class Router {
     }
     this.reduceCrossings(order);
 
+    const net = this.nets();
     const unrouted: string[] = [];
     const result: RoutedEdge[] = [];
     for (const edge of this.resolved) {
       const path = this.paths.get(edge.index);
       if (!path) unrouted.push(edge.edge.id);
       const points = path ? this.toPoints(path) : fallbackRoute(edge.source, edge.target, this.options.clearance);
-      const routed: RoutedEdge = { edgeId: edge.edge.id, points };
+      const routed: RoutedEdge = { edgeId: edge.edge.id, points, net: net[edge.index]! };
       const kind: EdgeKind | undefined = edge.edge.kind;
       if (kind) routed.kind = kind;
       result.push(routed);
     }
     return {
       routes: result,
-      junctions: this.junctions(),
+      junctions: this.junctions(net),
       unrouted,
       crossings: this.score().crossings,
       channelUsage: this.channelUsage(result),
@@ -829,20 +839,22 @@ class Router {
   }
 
   /** Nodes where two compatible edges share at least one side but not all of them. */
-  private junctions(): Point[] {
-    const points: Point[] = [];
+  private junctions(net: number[]): Junction[] {
+    const points: Junction[] = [];
     const nodes = [...this.nodeUse.keys()].sort((a, b) => a - b);
     for (const node of nodes) {
       const users = this.nodeUse.get(node)!;
-      let junction = false;
-      for (let a = 0; a < users.length && !junction; a++) {
-        for (let b = a + 1; b < users.length && !junction; b++) {
+      let junction: number | undefined;
+      for (let a = 0; a < users.length && junction === undefined; a++) {
+        for (let b = a + 1; b < users.length && junction === undefined; b++) {
           const [ea, ma] = users[a]!;
           const [eb, mb] = users[b]!;
-          junction = (ma & mb) !== 0 && ma !== mb && this.compatible(ea, eb);
+          if ((ma & mb) !== 0 && ma !== mb && this.compatible(ea, eb)) junction = ea;
         }
       }
-      if (junction) points.push({ x: this.xs[node % this.nx]!, y: this.ys[Math.floor(node / this.nx)]! });
+      if (junction !== undefined) {
+        points.push({ x: this.xs[node % this.nx]!, y: this.ys[Math.floor(node / this.nx)]!, net: net[junction]! });
+      }
     }
     return points;
   }
