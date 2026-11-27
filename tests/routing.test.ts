@@ -143,9 +143,49 @@ diagrams:
     const route = (id: string) => result.routing.routes.find((r) => r.edgeId === id)!;
     // Stacked: right side to right side.
     expect(route("p.down<-top.a").points[0]).toEqual(result.layout.ports.get("top/a/R")!.point);
-    expect(route("p.down<-top.a").points.at(-1)).toEqual(result.layout.ports.get("p/down/R")!.point);
+    // p.down has both its input and its output on the right, so the side is split:
+    // the input (from above) arrives a little above the row centre.
+    const shared = result.layout.ports.get("p/down/R")!.point;
+    const offset = DEFAULT_ROUTER_OPTIONS.sharedPortOffset;
+    expect(route("p.down<-top.a").points.at(-1)).toEqual({ x: shared.x, y: shared.y - offset });
+    expect(route("p.down->bottom.a").points[0]).toEqual({ x: shared.x, y: shared.y + offset });
     // Backward: target table is to the left, so the edge enters its right side.
     expect(route("p.back->left.b").points.at(-1)).toEqual(result.layout.ports.get("left/b/R")!.point);
+  });
+
+  it("splits a row side used by both incoming and outgoing edges so they do not overlap", () => {
+    const result = build(`
+message_types:
+  - id: t
+    fields: [{ id: a }, { id: b }]
+messages:
+  - { id: m, type: t }
+programs:
+  - id: writer
+    operations:
+      - { id: w, outputs: [m.a] }
+  - id: reader
+    operations:
+      - { id: r, inputs: [m.a] }
+diagrams:
+  - id: d
+    placements:
+      - { ref: writer, row: 0, column: 0 }
+      - { ref: m, row: 0, column: 1 }
+      - { ref: reader, row: 1, column: 0 }
+`);
+    expectCleanRoutes(result);
+    const route = (id: string) => result.routing.routes.find((r) => r.edgeId === id)!;
+    const incoming = route("writer.w->m.a");
+    const outgoing = route("reader.r<-m.a");
+    const shared = result.layout.ports.get("m/a/L")!.point;
+    const offset = DEFAULT_ROUTER_OPTIONS.sharedPortOffset;
+    // The writer sits above the reader, so the incoming edge takes the upper port.
+    expect(incoming.points.at(-1)).toEqual({ x: shared.x, y: shared.y - offset });
+    expect(outgoing.points[0]).toEqual({ x: shared.x, y: shared.y + offset });
+    for (const usage of [...result.routing.channelUsage.vertical, ...result.routing.channelUsage.horizontal]) {
+      expect(usage.conflicts).toBe(0);
+    }
   });
 
   it("keeps unrelated edges apart in the larger sample", () => {

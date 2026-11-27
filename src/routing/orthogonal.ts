@@ -31,6 +31,11 @@ export interface RouterOptions {
   rerouteRounds: number;
   /** Rounds of global crossing reduction (0 disables it). */
   crossingRounds: number;
+  /**
+   * Vertical distance from the row centre of the two ports a row side is split
+   * into when it has both incoming and outgoing edges.
+   */
+  sharedPortOffset: number;
 }
 
 export const DEFAULT_ROUTER_OPTIONS: RouterOptions = {
@@ -43,6 +48,7 @@ export const DEFAULT_ROUTER_OPTIONS: RouterOptions = {
   shareFactor: 0.25,
   rerouteRounds: 4,
   crossingRounds: 3,
+  sharedPortOffset: 5,
 };
 
 export interface RoutingInput {
@@ -161,6 +167,43 @@ export function estimateLaneDemand(input: RoutingInput): number[] {
   });
 }
 
+/**
+ * A row side with both incoming and outgoing edges would have them all start
+ * on the same stub, so it is split into two ports a little above and below the
+ * row centre: one for the edges leaving it, one for the edges arriving. The
+ * upper one goes to the edges whose other ends lie higher on average, which
+ * keeps the two bundles from crossing near the row.
+ */
+function splitSharedPorts(edges: ResolvedEdge[], ports: Map<string, PortGeometry>, offset: number): Map<string, PortGeometry> {
+  const outgoing = new Map<string, number[]>();
+  const incoming = new Map<string, number[]>();
+  for (const e of edges) {
+    outgoing.set(e.source.portId, [...(outgoing.get(e.source.portId) ?? []), e.target.point.y]);
+    incoming.set(e.target.portId, [...(incoming.get(e.target.portId) ?? []), e.source.point.y]);
+  }
+  const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
+  const result = new Map(ports);
+  const replacements = new Map<string, { out: PortGeometry; in: PortGeometry }>();
+  for (const [id, outs] of outgoing) {
+    const ins = incoming.get(id);
+    if (!ins || offset <= 0) continue;
+    const port = ports.get(id)!;
+    const outDy = mean(outs) < mean(ins) ? -offset : offset;
+    const shifted = (suffix: string, dy: number): PortGeometry => {
+      const split = { ...port, portId: `${id}#${suffix}`, point: { x: port.point.x, y: port.point.y + dy } };
+      result.set(split.portId, split);
+      return split;
+    };
+    replacements.set(id, { out: shifted("out", outDy), in: shifted("in", -outDy) });
+    result.delete(id);
+  }
+  for (const e of edges) {
+    e.source = replacements.get(e.source.portId)?.out ?? e.source;
+    e.target = replacements.get(e.target.portId)?.in ?? e.target;
+  }
+  return result;
+}
+
 export function routeEdges(input: RoutingInput, options: RouterOptions = DEFAULT_ROUTER_OPTIONS): RoutingResult {
   return new Router(input, options).run();
 }
@@ -185,20 +228,24 @@ class Router {
   private readonly nodeCount: Uint16Array;
   /** 1 where a node is in stubEnd. */
   private readonly stubFlag: Uint8Array;
-  private resolved: ResolvedEdge[] = [];
+  private readonly resolved: ResolvedEdge[];
+  /** Layout ports, with shared row sides split (see splitSharedPorts). */
+  private readonly ports: Map<string, PortGeometry>;
 
   constructor(
     private readonly input: RoutingInput,
     private readonly options: RouterOptions,
   ) {
     const { clearance } = options;
+    this.resolved = resolveEdgePorts(input);
+    this.ports = splitSharedPorts(this.resolved, input.ports, options.sharedPortOffset);
     const xs = new Set<number>([0, input.width]);
     const ys = new Set<number>([0, input.height]);
     for (const { rect } of input.tables) {
       for (const x of [rect.x, rectRight(rect), rect.x - clearance, rectRight(rect) + clearance]) xs.add(x);
       for (const y of [rect.y, rectBottom(rect), rect.y - clearance, rectBottom(rect) + clearance]) ys.add(y);
     }
-    for (const port of input.ports.values()) {
+    for (const port of this.ports.values()) {
       xs.add(port.point.x);
       ys.add(port.point.y);
     }
@@ -232,7 +279,7 @@ class Router {
         }
       }
     }
-    for (const port of input.ports.values()) {
+    for (const port of this.ports.values()) {
       const j = yIndex.get(port.point.y)!;
       this.portNode[this.node(xIndex.get(port.point.x)!, j)] = 1;
       const stubX = xIndex.get(port.point.x + (port.side === "right" ? clearance : -clearance));
@@ -263,7 +310,6 @@ class Router {
   }
 
   run(): RoutingResult {
-    this.resolved = this.resolveEdges();
     const order = this.routingOrder();
     for (const edge of order) {
       const path = this.search(edge);
@@ -475,10 +521,6 @@ class Router {
       }
     }
     return { conflicts, crossings, cost };
-  }
-
-  private resolveEdges(): ResolvedEdge[] {
-    return resolveEdgePorts(this.input);
   }
 
   /**
