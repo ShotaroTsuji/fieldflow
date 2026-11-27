@@ -70,29 +70,29 @@ describe("model compiler", () => {
       "required",
       "description",
     ]);
-    expect(request.columns[0]).toMatchObject({ title: "区分", role: "group" });
+    expect(request.columns[0]).toMatchObject({ title: "Category", role: "group" });
     expect(columnCells(request, "group:category")).toEqual([
-      ["リクエスト", 2],
+      ["Request", 2],
       null,
-      ["会員", 2],
+      ["Member", 2],
       null,
-      ["注文明細", 4],
-      null,
-      null,
-      null,
-      ["お届け先", 5],
+      ["Order line", 4],
       null,
       null,
       null,
+      ["Ship to", 5],
       null,
-      ["支払", 2],
+      null,
+      null,
+      null,
+      ["Payment", 2],
       null,
     ]);
   });
 
   it("converts OperationGroups into rowspans", () => {
     const intake = table("order_intake");
-    expect(intake.columns[0]).toMatchObject({ id: "group:function", title: "関数", role: "group" });
+    expect(intake.columns[0]).toMatchObject({ id: "group:function", title: "Function", role: "group" });
     expect(columnCells(intake, "group:function")).toEqual([
       ["acceptRequest()", 5],
       null,
@@ -115,7 +115,7 @@ describe("model compiler", () => {
     const spec = parseSpecification(`
 message_types:
   - id: t
-    group_columns: [{ id: section, name: 区分 }, { id: category }]
+    group_columns: [{ id: section, name: Section }, { id: category }]
     fields: [{ id: a }, { id: b }, { id: c }, { id: d }, { id: e }]
     groups:
       - { id: x, name: X, column: category, fields: [b, c] }
@@ -126,7 +126,7 @@ diagrams: [{ id: d, placements: [{ ref: m, row: 0, column: 0 }] }]
 `);
     const t = compileDiagram(spec, "d").tables[0]!;
     expect(t.columns.slice(0, 2).map((c) => [c.id, c.title])).toEqual([
-      ["group:section", "区分"],
+      ["group:section", "Section"],
       ["group:category", "category"],
     ]);
     expect(columnCells(t, "group:section")).toEqual([["Header", 2], null, ["Body", 3], null, null]);

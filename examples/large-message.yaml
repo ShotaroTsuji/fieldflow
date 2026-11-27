@@ -4,495 +4,507 @@ message_types:
     name: Wide Record (120 fields)
     fields:
       - id: f001
-        name: 項目1
+        name: Item 1
         type: N12
         required: true
-        description: セクション header の先頭項目。長い説明文が折り返されることを確認するためのテキスト
+        description: First field of the header section. A long description to check that
+          the text wraps over several lines.
       - id: f002
-        name: 項目2
+        name: Item 2
         type: AN20
         required: true
       - id: f003
-        name: 項目3
+        name: Item 3
         type: ANS40
         required: true
       - id: f004
-        name: 項目4
+        name: Item 4
         type: N12
         required: false
       - id: f005
-        name: 項目5
+        name: Item 5
         type: AN20
         required: true
       - id: f006
-        name: 項目6
+        name: Item 6
         type: ANS40
         required: true
       - id: f007
-        name: 項目7
+        name: Item 7
         type: N12
         required: true
       - id: f008
-        name: 項目8
+        name: Item 8
         type: AN20
         required: false
       - id: f009
-        name: 項目9
+        name: Item 9
         type: ANS40
         required: true
       - id: f010
-        name: 項目10
+        name: Item 10
         type: N12
         required: true
       - id: f011
-        name: 項目11
+        name: Item 11
         type: AN20
         required: true
-        description: セクション header の先頭項目。長い説明文が折り返されることを確認するためのテキスト
+        description: First field of the header section. A long description to check that
+          the text wraps over several lines.
       - id: f012
-        name: 項目12
+        name: Item 12
         type: ANS40
         required: false
       - id: f013
-        name: 項目13
+        name: Item 13
         type: N12
         required: true
       - id: f014
-        name: 項目14
+        name: Item 14
         type: AN20
         required: true
       - id: f015
-        name: 項目15
+        name: Item 15
         type: ANS40
         required: true
       - id: f016
-        name: 項目16
+        name: Item 16
         type: N12
         required: false
       - id: f017
-        name: 項目17
+        name: Item 17
         type: AN20
         required: true
       - id: f018
-        name: 項目18
+        name: Item 18
         type: ANS40
         required: true
       - id: f019
-        name: 項目19
+        name: Item 19
         type: N12
         required: true
       - id: f020
-        name: 項目20
+        name: Item 20
         type: AN20
         required: false
       - id: f021
-        name: 項目21
+        name: Item 21
         type: ANS40
         required: true
-        description: セクション customer の先頭項目。長い説明文が折り返されることを確認するためのテキスト
+        description: First field of the customer section. A long description to check
+          that the text wraps over several lines.
       - id: f022
-        name: 項目22
+        name: Item 22
         type: N12
         required: true
       - id: f023
-        name: 項目23
+        name: Item 23
         type: AN20
         required: true
       - id: f024
-        name: 項目24
+        name: Item 24
         type: ANS40
         required: false
       - id: f025
-        name: 項目25
+        name: Item 25
         type: N12
         required: true
       - id: f026
-        name: 項目26
+        name: Item 26
         type: AN20
         required: true
       - id: f027
-        name: 項目27
+        name: Item 27
         type: ANS40
         required: true
       - id: f028
-        name: 項目28
+        name: Item 28
         type: N12
         required: false
       - id: f029
-        name: 項目29
+        name: Item 29
         type: AN20
         required: true
       - id: f030
-        name: 項目30
+        name: Item 30
         type: ANS40
         required: true
       - id: f031
-        name: 項目31
+        name: Item 31
         type: N12
         required: true
-        description: セクション account の先頭項目。長い説明文が折り返されることを確認するためのテキスト
+        description: First field of the account section. A long description to check
+          that the text wraps over several lines.
       - id: f032
-        name: 項目32
+        name: Item 32
         type: AN20
         required: false
       - id: f033
-        name: 項目33
+        name: Item 33
         type: ANS40
         required: true
       - id: f034
-        name: 項目34
+        name: Item 34
         type: N12
         required: true
       - id: f035
-        name: 項目35
+        name: Item 35
         type: AN20
         required: true
       - id: f036
-        name: 項目36
+        name: Item 36
         type: ANS40
         required: false
       - id: f037
-        name: 項目37
+        name: Item 37
         type: N12
         required: true
       - id: f038
-        name: 項目38
+        name: Item 38
         type: AN20
         required: true
       - id: f039
-        name: 項目39
+        name: Item 39
         type: ANS40
         required: true
       - id: f040
-        name: 項目40
+        name: Item 40
         type: N12
         required: false
       - id: f041
-        name: 項目41
+        name: Item 41
         type: AN20
         required: true
-        description: セクション account の先頭項目。長い説明文が折り返されることを確認するためのテキスト
+        description: First field of the account section. A long description to check
+          that the text wraps over several lines.
       - id: f042
-        name: 項目42
+        name: Item 42
         type: ANS40
         required: true
       - id: f043
-        name: 項目43
+        name: Item 43
         type: N12
         required: true
       - id: f044
-        name: 項目44
+        name: Item 44
         type: AN20
         required: false
       - id: f045
-        name: 項目45
+        name: Item 45
         type: ANS40
         required: true
       - id: f046
-        name: 項目46
+        name: Item 46
         type: N12
         required: true
       - id: f047
-        name: 項目47
+        name: Item 47
         type: AN20
         required: true
       - id: f048
-        name: 項目48
+        name: Item 48
         type: ANS40
         required: false
       - id: f049
-        name: 項目49
+        name: Item 49
         type: N12
         required: true
       - id: f050
-        name: 項目50
+        name: Item 50
         type: AN20
         required: true
       - id: f051
-        name: 項目51
+        name: Item 51
         type: ANS40
         required: true
-        description: セクション transaction の先頭項目。長い説明文が折り返されることを確認するためのテキスト
+        description: First field of the transaction section. A long description to check
+          that the text wraps over several lines.
       - id: f052
-        name: 項目52
+        name: Item 52
         type: N12
         required: false
       - id: f053
-        name: 項目53
+        name: Item 53
         type: AN20
         required: true
       - id: f054
-        name: 項目54
+        name: Item 54
         type: ANS40
         required: true
       - id: f055
-        name: 項目55
+        name: Item 55
         type: N12
         required: true
       - id: f056
-        name: 項目56
+        name: Item 56
         type: AN20
         required: false
       - id: f057
-        name: 項目57
+        name: Item 57
         type: ANS40
         required: true
       - id: f058
-        name: 項目58
+        name: Item 58
         type: N12
         required: true
       - id: f059
-        name: 項目59
+        name: Item 59
         type: AN20
         required: true
       - id: f060
-        name: 項目60
+        name: Item 60
         type: ANS40
         required: false
       - id: f061
-        name: 項目61
+        name: Item 61
         type: N12
         required: true
-        description: セクション merchant の先頭項目。長い説明文が折り返されることを確認するためのテキスト
+        description: First field of the merchant section. A long description to check
+          that the text wraps over several lines.
       - id: f062
-        name: 項目62
+        name: Item 62
         type: AN20
         required: true
       - id: f063
-        name: 項目63
+        name: Item 63
         type: ANS40
         required: true
       - id: f064
-        name: 項目64
+        name: Item 64
         type: N12
         required: false
       - id: f065
-        name: 項目65
+        name: Item 65
         type: AN20
         required: true
       - id: f066
-        name: 項目66
+        name: Item 66
         type: ANS40
         required: true
       - id: f067
-        name: 項目67
+        name: Item 67
         type: N12
         required: true
       - id: f068
-        name: 項目68
+        name: Item 68
         type: AN20
         required: false
       - id: f069
-        name: 項目69
+        name: Item 69
         type: ANS40
         required: true
       - id: f070
-        name: 項目70
+        name: Item 70
         type: N12
         required: true
       - id: f071
-        name: 項目71
+        name: Item 71
         type: AN20
         required: true
-        description: セクション merchant の先頭項目。長い説明文が折り返されることを確認するためのテキスト
+        description: First field of the merchant section. A long description to check
+          that the text wraps over several lines.
       - id: f072
-        name: 項目72
+        name: Item 72
         type: ANS40
         required: false
       - id: f073
-        name: 項目73
+        name: Item 73
         type: N12
         required: true
       - id: f074
-        name: 項目74
+        name: Item 74
         type: AN20
         required: true
       - id: f075
-        name: 項目75
+        name: Item 75
         type: ANS40
         required: true
       - id: f076
-        name: 項目76
+        name: Item 76
         type: N12
         required: false
       - id: f077
-        name: 項目77
+        name: Item 77
         type: AN20
         required: true
       - id: f078
-        name: 項目78
+        name: Item 78
         type: ANS40
         required: true
       - id: f079
-        name: 項目79
+        name: Item 79
         type: N12
         required: true
       - id: f080
-        name: 項目80
+        name: Item 80
         type: AN20
         required: false
       - id: f081
-        name: 項目81
+        name: Item 81
         type: ANS40
         required: true
-        description: セクション device の先頭項目。長い説明文が折り返されることを確認するためのテキスト
+        description: First field of the device section. A long description to check that
+          the text wraps over several lines.
       - id: f082
-        name: 項目82
+        name: Item 82
         type: N12
         required: true
       - id: f083
-        name: 項目83
+        name: Item 83
         type: AN20
         required: true
       - id: f084
-        name: 項目84
+        name: Item 84
         type: ANS40
         required: false
       - id: f085
-        name: 項目85
+        name: Item 85
         type: N12
         required: true
       - id: f086
-        name: 項目86
+        name: Item 86
         type: AN20
         required: true
       - id: f087
-        name: 項目87
+        name: Item 87
         type: ANS40
         required: true
       - id: f088
-        name: 項目88
+        name: Item 88
         type: N12
         required: false
       - id: f089
-        name: 項目89
+        name: Item 89
         type: AN20
         required: true
       - id: f090
-        name: 項目90
+        name: Item 90
         type: ANS40
         required: true
       - id: f091
-        name: 項目91
+        name: Item 91
         type: N12
         required: true
-        description: セクション risk の先頭項目。長い説明文が折り返されることを確認するためのテキスト
+        description: First field of the risk section. A long description to check that
+          the text wraps over several lines.
       - id: f092
-        name: 項目92
+        name: Item 92
         type: AN20
         required: false
       - id: f093
-        name: 項目93
+        name: Item 93
         type: ANS40
         required: true
       - id: f094
-        name: 項目94
+        name: Item 94
         type: N12
         required: true
       - id: f095
-        name: 項目95
+        name: Item 95
         type: AN20
         required: true
       - id: f096
-        name: 項目96
+        name: Item 96
         type: ANS40
         required: false
       - id: f097
-        name: 項目97
+        name: Item 97
         type: N12
         required: true
       - id: f098
-        name: 項目98
+        name: Item 98
         type: AN20
         required: true
       - id: f099
-        name: 項目99
+        name: Item 99
         type: ANS40
         required: true
       - id: f100
-        name: 項目100
+        name: Item 100
         type: N12
         required: false
       - id: f101
-        name: 項目101
+        name: Item 101
         type: AN20
         required: true
-        description: セクション risk の先頭項目。長い説明文が折り返されることを確認するためのテキスト
+        description: First field of the risk section. A long description to check that
+          the text wraps over several lines.
       - id: f102
-        name: 項目102
+        name: Item 102
         type: ANS40
         required: true
       - id: f103
-        name: 項目103
+        name: Item 103
         type: N12
         required: true
       - id: f104
-        name: 項目104
+        name: Item 104
         type: AN20
         required: false
       - id: f105
-        name: 項目105
+        name: Item 105
         type: ANS40
         required: true
       - id: f106
-        name: 項目106
+        name: Item 106
         type: N12
         required: true
       - id: f107
-        name: 項目107
+        name: Item 107
         type: AN20
         required: true
       - id: f108
-        name: 項目108
+        name: Item 108
         type: ANS40
         required: false
       - id: f109
-        name: 項目109
+        name: Item 109
         type: N12
         required: true
       - id: f110
-        name: 項目110
+        name: Item 110
         type: AN20
         required: true
       - id: f111
-        name: 項目111
+        name: Item 111
         type: ANS40
         required: true
-        description: セクション extension の先頭項目。長い説明文が折り返されることを確認するためのテキスト
+        description: First field of the extension section. A long description to check
+          that the text wraps over several lines.
       - id: f112
-        name: 項目112
+        name: Item 112
         type: N12
         required: false
       - id: f113
-        name: 項目113
+        name: Item 113
         type: AN20
         required: true
       - id: f114
-        name: 項目114
+        name: Item 114
         type: ANS40
         required: true
       - id: f115
-        name: 項目115
+        name: Item 115
         type: N12
         required: true
       - id: f116
-        name: 項目116
+        name: Item 116
         type: AN20
         required: false
       - id: f117
-        name: 項目117
+        name: Item 117
         type: ANS40
         required: true
       - id: f118
-        name: 項目118
+        name: Item 118
         type: N12
         required: true
       - id: f119
-        name: 項目119
+        name: Item 119
         type: AN20
         required: true
       - id: f120
-        name: 項目120
+        name: Item 120
         type: ANS40
         required: false
     groups:
@@ -1059,376 +1071,376 @@ programs:
     name: Summarizer
     operations:
       - id: map_t001
-        name: 結合
+        name: Combine
         inputs:
           - src.f001
           - src.f002
         outputs:
           - dst.t001
       - id: map_t002
-        name: 転記
+        name: Copy
         inputs:
           - src.f003
         outputs:
           - dst.t002
       - id: map_t003
-        name: 転記
+        name: Copy
         inputs:
           - src.f005
         outputs:
           - dst.t003
       - id: map_t004
-        name: 結合
+        name: Combine
         inputs:
           - src.f007
           - src.f008
         outputs:
           - dst.t004
       - id: map_t005
-        name: 転記
+        name: Copy
         inputs:
           - src.f009
         outputs:
           - dst.t005
       - id: map_t006
-        name: 転記
+        name: Copy
         inputs:
           - src.f011
         outputs:
           - dst.t006
       - id: map_t007
-        name: 定数設定
+        name: Set constant
         inputs: []
         outputs:
           - dst.t007
       - id: map_t008
-        name: 転記
+        name: Copy
         inputs:
           - src.f015
         outputs:
           - dst.t008
       - id: map_t009
-        name: 転記
+        name: Copy
         inputs:
           - src.f017
         outputs:
           - dst.t009
       - id: map_t010
-        name: 結合
+        name: Combine
         inputs:
           - src.f019
           - src.f020
         outputs:
           - dst.t010
       - id: map_t011
-        name: 転記
+        name: Copy
         inputs:
           - src.f021
         outputs:
           - dst.t011
       - id: map_t012
-        name: 転記
+        name: Copy
         inputs:
           - src.f023
         outputs:
           - dst.t012
       - id: map_t013
-        name: 結合
+        name: Combine
         inputs:
           - src.f025
           - src.f026
         outputs:
           - dst.t013
       - id: map_t014
-        name: 定数設定
+        name: Set constant
         inputs: []
         outputs:
           - dst.t014
       - id: map_t015
-        name: 転記
+        name: Copy
         inputs:
           - src.f029
         outputs:
           - dst.t015
       - id: map_t016
-        name: 結合
+        name: Combine
         inputs:
           - src.f031
           - src.f032
         outputs:
           - dst.t016
       - id: map_t017
-        name: 転記
+        name: Copy
         inputs:
           - src.f033
         outputs:
           - dst.t017
       - id: map_t018
-        name: 転記
+        name: Copy
         inputs:
           - src.f035
         outputs:
           - dst.t018
       - id: map_t019
-        name: 結合
+        name: Combine
         inputs:
           - src.f037
           - src.f038
         outputs:
           - dst.t019
       - id: map_t020
-        name: 転記
+        name: Copy
         inputs:
           - src.f039
         outputs:
           - dst.t020
       - id: map_t021
-        name: 定数設定
+        name: Set constant
         inputs: []
         outputs:
           - dst.t021
       - id: map_t022
-        name: 結合
+        name: Combine
         inputs:
           - src.f043
           - src.f044
         outputs:
           - dst.t022
       - id: map_t023
-        name: 転記
+        name: Copy
         inputs:
           - src.f045
         outputs:
           - dst.t023
       - id: map_t024
-        name: 転記
+        name: Copy
         inputs:
           - src.f047
         outputs:
           - dst.t024
       - id: map_t025
-        name: 結合
+        name: Combine
         inputs:
           - src.f049
           - src.f050
         outputs:
           - dst.t025
       - id: map_t026
-        name: 転記
+        name: Copy
         inputs:
           - src.f051
         outputs:
           - dst.t026
       - id: map_t027
-        name: 転記
+        name: Copy
         inputs:
           - src.f053
         outputs:
           - dst.t027
       - id: map_t028
-        name: 定数設定
+        name: Set constant
         inputs: []
         outputs:
           - dst.t028
       - id: map_t029
-        name: 転記
+        name: Copy
         inputs:
           - src.f057
         outputs:
           - dst.t029
       - id: map_t030
-        name: 転記
+        name: Copy
         inputs:
           - src.f059
         outputs:
           - dst.t030
       - id: map_t031
-        name: 結合
+        name: Combine
         inputs:
           - src.f061
           - src.f062
         outputs:
           - dst.t031
       - id: map_t032
-        name: 転記
+        name: Copy
         inputs:
           - src.f063
         outputs:
           - dst.t032
       - id: map_t033
-        name: 転記
+        name: Copy
         inputs:
           - src.f065
         outputs:
           - dst.t033
       - id: map_t034
-        name: 結合
+        name: Combine
         inputs:
           - src.f067
           - src.f068
         outputs:
           - dst.t034
       - id: map_t035
-        name: 定数設定
+        name: Set constant
         inputs: []
         outputs:
           - dst.t035
       - id: map_t036
-        name: 転記
+        name: Copy
         inputs:
           - src.f071
         outputs:
           - dst.t036
       - id: map_t037
-        name: 結合
+        name: Combine
         inputs:
           - src.f073
           - src.f074
         outputs:
           - dst.t037
       - id: map_t038
-        name: 転記
+        name: Copy
         inputs:
           - src.f075
         outputs:
           - dst.t038
       - id: map_t039
-        name: 転記
+        name: Copy
         inputs:
           - src.f077
         outputs:
           - dst.t039
       - id: map_t040
-        name: 結合
+        name: Combine
         inputs:
           - src.f079
           - src.f080
         outputs:
           - dst.t040
       - id: map_t041
-        name: 転記
+        name: Copy
         inputs:
           - src.f081
         outputs:
           - dst.t041
       - id: map_t042
-        name: 定数設定
+        name: Set constant
         inputs: []
         outputs:
           - dst.t042
       - id: map_t043
-        name: 結合
+        name: Combine
         inputs:
           - src.f085
           - src.f086
         outputs:
           - dst.t043
       - id: map_t044
-        name: 転記
+        name: Copy
         inputs:
           - src.f087
         outputs:
           - dst.t044
       - id: map_t045
-        name: 転記
+        name: Copy
         inputs:
           - src.f089
         outputs:
           - dst.t045
       - id: map_t046
-        name: 結合
+        name: Combine
         inputs:
           - src.f091
           - src.f092
         outputs:
           - dst.t046
       - id: map_t047
-        name: 転記
+        name: Copy
         inputs:
           - src.f093
         outputs:
           - dst.t047
       - id: map_t048
-        name: 転記
+        name: Copy
         inputs:
           - src.f095
         outputs:
           - dst.t048
       - id: map_t049
-        name: 定数設定
+        name: Set constant
         inputs: []
         outputs:
           - dst.t049
       - id: map_t050
-        name: 転記
+        name: Copy
         inputs:
           - src.f099
         outputs:
           - dst.t050
       - id: map_t051
-        name: 転記
+        name: Copy
         inputs:
           - src.f101
         outputs:
           - dst.t051
       - id: map_t052
-        name: 結合
+        name: Combine
         inputs:
           - src.f103
           - src.f104
         outputs:
           - dst.t052
       - id: map_t053
-        name: 転記
+        name: Copy
         inputs:
           - src.f105
         outputs:
           - dst.t053
       - id: map_t054
-        name: 転記
+        name: Copy
         inputs:
           - src.f107
         outputs:
           - dst.t054
       - id: map_t055
-        name: 結合
+        name: Combine
         inputs:
           - src.f109
           - src.f110
         outputs:
           - dst.t055
       - id: map_t056
-        name: 定数設定
+        name: Set constant
         inputs: []
         outputs:
           - dst.t056
       - id: map_t057
-        name: 転記
+        name: Copy
         inputs:
           - src.f113
         outputs:
           - dst.t057
       - id: map_t058
-        name: 結合
+        name: Combine
         inputs:
           - src.f115
           - src.f116
         outputs:
           - dst.t058
       - id: map_t059
-        name: 転記
+        name: Copy
         inputs:
           - src.f117
         outputs:
           - dst.t059
       - id: map_t060
-        name: 転記
+        name: Copy
         inputs:
           - src.f119
         outputs:
           - dst.t060
       - id: fan_out_key
-        name: キー分配
+        name: Distribute key
         inputs:
           - src.f001
         outputs:

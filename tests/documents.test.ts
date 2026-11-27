@@ -132,12 +132,12 @@ programs:
   it("the field mapping list has a row per writer, origins and readers", () => {
     const html = renderFieldMappings(spec);
     // dst.b has two writers: the field cells span both rows.
-    expect(html).toMatch(/<td class="ff-num" rowspan="2">2<\/td><td class="ff-nowrap" rowspan="2"><code>b<\/code> <span class="ff-badge warn">複数の設定元<\/span>/);
+    expect(html).toMatch(/<td class="ff-num" rowspan="2">2<\/td><td class="ff-nowrap" rowspan="2"><code>b<\/code> <span class="ff-badge warn">multiple writers<\/span>/);
     expect(html).toContain("<code>a + b</code>");
     expect(html).toContain('<span class="ff-badge">N:1</span>');
     // Constant: no origin field.
-    expect(html).toMatch(/<code>p\.constant<\/code>[\s\S]*?<span class="ff-muted">定数<\/span>/);
-    expect(html).toContain('<span class="ff-badge unused">未使用</span>');
+    expect(html).toMatch(/<code>p\.constant<\/code>[\s\S]*?<span class="ff-muted">constant<\/span>/);
+    expect(html).toContain('<span class="ff-badge unused">unused</span>');
     expect(html).toContain('href="program-specs.html#operation--p--copy"');
   });
 
@@ -168,7 +168,7 @@ programs:
         if (anchor) expect(ids.get(target)!.has(anchor), `${path}: ${href}`).toBe(true);
       }
     }
-    expect(files.get("book_inventory_flow.html")).toContain('<a href="field-definitions.html">フィールド定義書</a>');
+    expect(files.get("book_inventory_flow.html")).toContain('<a href="field-definitions.html">Field Definitions</a>');
   });
 
   it("is available from the CLI", async () => {

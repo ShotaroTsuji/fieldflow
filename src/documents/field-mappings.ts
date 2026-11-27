@@ -16,7 +16,7 @@ import {
 } from "./page.js";
 
 /**
- * フィールドマッピング一覧表: for every message, each field with the operations
+ * Field mapping list: for every message, each field with the operations
  * that set it, the fields it is set from, the conditions and expressions, the
  * fields its value originally comes from and the operations that read it.
  */
@@ -29,17 +29,17 @@ export function renderFieldMappings(spec: Specification, lineage = new Lineage(s
       return `<tr><td><a href="#${anchors.mapping(m.id)}">${escapeHtml(label(m.id, m.name))}</a></td><td class="ff-num">${fields.length}</td><td class="ff-num">${set}</td><td class="ff-num">${read}</td><td>${list(lineage.producersOf(m).map((p) => programLink(p.id, p.name)))}</td><td>${list(lineage.consumersOf(m).map((p) => programLink(p.id, p.name)))}</td></tr>`;
     })
     .join("\n");
-  const summary = `<h2>メッセージ別の集計</h2>
+  const summary = `<h2>Summary by message</h2>
 <div class="ff-table-wrap"><table class="ff-doc-table">
-<thead><tr><th>メッセージ</th><th>フィールド数</th><th>設定されるフィールド</th><th>参照されるフィールド</th><th>設定するプログラム</th><th>参照するプログラム</th></tr></thead>
+<thead><tr><th>Message</th><th>Fields</th><th>Fields written</th><th>Fields read</th><th>Written by</th><th>Read by</th></tr></thead>
 <tbody>
 ${summaryRows}
 </tbody></table></div>`;
 
   return documentPage({
-    title: "フィールドマッピング一覧表",
+    title: "Field Mappings",
     file: DOCUMENT_FILES.fieldMappings,
-    lead: "メッセージのフィールドごとに、値の設定元・変換処理・参照先を一覧にしたもの。起点フィールドは、変換をさかのぼって最初に値が現れるフィールドを示す。",
+    lead: "For each message field: where its value comes from, the operations that set it and where it is read. Origin fields are the fields where the value first appears when the transformations are traced upstream.",
     toc: spec.messages.map((m) => ({ id: anchors.mapping(m.id), label: label(m.id, m.name) })),
     body: `${summary}\n${spec.messages.map((m) => messageSection(m, lineage)).join("\n")}`,
   });
@@ -56,13 +56,13 @@ function messageSection(message: Message, lineage: Lineage): string {
     const span = Math.max(1, writers.length);
     const rowSpan = span > 1 ? ` rowspan="${span}"` : "";
     const badges = [
-      writers.length > 1 ? '<span class="ff-badge warn">複数の設定元</span>' : "",
-      unused ? '<span class="ff-badge unused">未使用</span>' : "",
+      writers.length > 1 ? '<span class="ff-badge warn">multiple writers</span>' : "",
+      unused ? '<span class="ff-badge unused">unused</span>' : "",
     ].join(" ");
     const fieldCells = `<td class="ff-num"${rowSpan}>${i + 1}</td><td class="ff-nowrap"${rowSpan}>${code(field.id)} ${badges}</td><td${rowSpan}>${escapeHtml(field.name ?? "")}</td>`;
     // A field nobody sets is an origin itself; a field set only from constants has no origin.
     const origins = writers.length > 0 ? lineage.originsOf(ref).map((o) => fieldRefLink(o, lineage)) : [];
-    const noOrigin = writers.length > 0 ? '<span class="ff-muted">定数</span>' : '<span class="ff-none">—</span>';
+    const noOrigin = writers.length > 0 ? '<span class="ff-muted">constant</span>' : '<span class="ff-none">—</span>';
     const originCell = `<td${rowSpan}>${list(origins, noOrigin)}</td>`;
     const readerCell = `<td${rowSpan}>${list(readers.map((r) => operationLink(r.program.id, r.operation.id)))}</td>`;
     if (writers.length === 0) {
@@ -71,23 +71,23 @@ function messageSection(message: Message, lineage: Lineage): string {
     }
     writers.forEach((w, k) => {
       const op = w.operation;
-      const sources = op.inputs.length > 0 ? list(op.inputs.map((input) => fieldRefLink(input, lineage))) : '<span class="ff-muted">(入力なし)</span>';
+      const sources = op.inputs.length > 0 ? list(op.inputs.map((input) => fieldRefLink(input, lineage))) : '<span class="ff-muted">(no inputs)</span>';
       const cells = `<td>${sources}</td><td class="ff-nowrap">${operationLink(w.program.id, op.id)}<br><span class="ff-muted">${escapeHtml(op.name ?? "")}</span></td><td><span class="ff-badge">${cardinality(op)}</span></td><td>${op.condition ? code(op.condition) : ""}</td><td>${op.expression ? code(op.expression) : text(op.description)}</td>`;
       rows.push(k === 0 ? `<tr id="${mappingRowId(message, field.id)}">${fieldCells}${cells}${originCell}${readerCell}</tr>` : `<tr>${cells}</tr>`);
     });
   });
 
-  const programs = (title: string, items: string[]) => `<dt>${title}</dt><dd>${items.length > 0 ? `<ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>` : '<span class="ff-none">なし</span>'}</dd>`;
+  const programs = (title: string, items: string[]) => `<dt>${title}</dt><dd>${items.length > 0 ? `<ul>${items.map((i) => `<li>${i}</li>`).join("")}</ul>` : '<span class="ff-none">None</span>'}</dd>`;
   return `<section id="${anchors.mapping(message.id)}">
 <h2>${escapeHtml(label(message.id, message.name))}</h2>
 ${message.description ? `<p class="ff-description">${escapeHtml(message.description)}</p>` : ""}
 <dl class="ff-meta">
-<dt>メッセージ型</dt><dd>${type ? messageTypeLink(type.id, type.name) : code(message.type)}</dd>
-${programs("設定するプログラム", lineage.producersOf(message).map((p) => programLink(p.id, p.name)))}
-${programs("参照するプログラム", lineage.consumersOf(message).map((p) => programLink(p.id, p.name)))}
+<dt>Message type</dt><dd>${type ? messageTypeLink(type.id, type.name) : code(message.type)}</dd>
+${programs("Written by", lineage.producersOf(message).map((p) => programLink(p.id, p.name)))}
+${programs("Read by", lineage.consumersOf(message).map((p) => programLink(p.id, p.name)))}
 </dl>
 <div class="ff-table-wrap"><table class="ff-doc-table">
-<thead><tr><th>No.</th><th>フィールドID</th><th>フィールド名</th><th>設定元フィールド</th><th>処理</th><th>種別</th><th>条件</th><th>変換式・内容</th><th>起点フィールド</th><th>参照先</th></tr></thead>
+<thead><tr><th>No.</th><th>Field ID</th><th>Field name</th><th>Source fields</th><th>Operation</th><th>Kind</th><th>Condition</th><th>Expression / description</th><th>Origin fields</th><th>Read by</th></tr></thead>
 <tbody>
 ${rows.join("\n")}
 </tbody></table></div>

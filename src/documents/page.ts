@@ -22,10 +22,10 @@ export interface NavLink {
 /** Links shown at the top of every page of a documentation site. */
 export function siteNav(): NavLink[] {
   return [
-    { href: DOCUMENT_FILES.index, label: "目次" },
-    { href: DOCUMENT_FILES.fieldDefinitions, label: "フィールド定義書" },
-    { href: DOCUMENT_FILES.fieldMappings, label: "フィールドマッピング一覧表" },
-    { href: DOCUMENT_FILES.programSpecs, label: "プログラム変換仕様書" },
+    { href: DOCUMENT_FILES.index, label: "Contents" },
+    { href: DOCUMENT_FILES.fieldDefinitions, label: "Field Definitions" },
+    { href: DOCUMENT_FILES.fieldMappings, label: "Field Mappings" },
+    { href: DOCUMENT_FILES.programSpecs, label: "Program Specifications" },
   ];
 }
 
@@ -51,10 +51,10 @@ export function documentPage(options: PageOptions): string {
   const lead = options.lead ? `<p class="ff-lead">${escapeHtml(options.lead)}</p>` : "";
   const toc =
     options.toc && options.toc.length > 0
-      ? `<nav class="ff-toc"><h2>目次</h2><ol>${options.toc.map((t) => `<li><a href="#${t.id}">${escapeHtml(t.label)}</a></li>`).join("")}</ol></nav>`
+      ? `<nav class="ff-toc"><h2>Contents</h2><ol>${options.toc.map((t) => `<li><a href="#${t.id}">${escapeHtml(t.label)}</a></li>`).join("")}</ol></nav>`
       : "";
   return `<!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -170,7 +170,7 @@ h3 { font-size: 14px; margin: 24px 0 6px; }
 .ff-meta dd { margin: 0; }
 .ff-meta ul { display: inline; margin: 0; padding: 0; list-style: none; }
 .ff-meta li { display: inline; }
-.ff-meta li + li::before { content: "、"; }
+.ff-meta li + li::before { content: ", "; }
 .ff-table-wrap { overflow-x: auto; margin: 8px 0 16px; }
 table.ff-doc-table { border-collapse: collapse; width: 100%; }
 .ff-doc-table th, .ff-doc-table td { border: 1px solid var(--ff-border); padding: 4px 8px; vertical-align: top; text-align: left; }

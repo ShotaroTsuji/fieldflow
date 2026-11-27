@@ -97,12 +97,12 @@ function compileMessageTable(message: Message, resolver: Resolver, width: WidthO
     type.groups.map((g) => ({ column: g.column, id: g.id, name: g.name, members: g.fields })),
   );
   const dataColumns: Column[] = [
-    { id: "field_id", title: "フィールドID", width: width("field_id"), role: "data" },
-    { id: "field_name", title: "フィールド名", width: width("field_name"), role: "data" },
-    { id: "type", title: "型", width: width("type"), role: "data" },
-    { id: "length", title: "長さ", width: width("length"), role: "data" },
-    { id: "required", title: "必須", width: width("required"), role: "data" },
-    { id: "description", title: "説明", width: width("description"), role: "data" },
+    { id: "field_id", title: "Field ID", width: width("field_id"), role: "data" },
+    { id: "field_name", title: "Field name", width: width("field_name"), role: "data" },
+    { id: "type", title: "Type", width: width("type"), role: "data" },
+    { id: "length", title: "Length", width: width("length"), role: "data" },
+    { id: "required", title: "Required", width: width("required"), role: "data" },
+    { id: "description", title: "Description", width: width("description"), role: "data" },
   ];
 
   const memberIds = type.fields.map((f) => f.id);
@@ -115,7 +115,7 @@ function compileMessageTable(message: Message, resolver: Resolver, width: WidthO
       { columnId: "field_name", text: field.name ?? "" },
       { columnId: "type", text: field.type ?? "", code: true },
       { columnId: "length", text: field.length ?? "" },
-      { columnId: "required", text: field.required === undefined ? "" : field.required ? "必須" : "任意" },
+      { columnId: "required", text: field.required === undefined ? "" : field.required ? "Yes" : "No" },
       { columnId: "description", text: field.description ?? "" },
     ],
   }));
@@ -138,18 +138,18 @@ function compileProgramTable(program: Program, width: WidthOf): Table {
     program.groups.map((g) => ({ column: g.column, id: g.id, name: g.name, members: g.operations })),
   );
   const dataColumns: Column[] = [
-    { id: "operation_id", title: "処理ID", width: width("operation_id"), role: "data" },
-    { id: "operation_name", title: "処理名", width: width("operation_name"), role: "data" },
-    { id: "operation_description", title: "変換内容", width: width("operation_description"), role: "data" },
-    { id: "logic", title: "条件・変換式", width: width("logic"), role: "data" },
+    { id: "operation_id", title: "Operation ID", width: width("operation_id"), role: "data" },
+    { id: "operation_name", title: "Operation", width: width("operation_name"), role: "data" },
+    { id: "operation_description", title: "Description", width: width("operation_description"), role: "data" },
+    { id: "logic", title: "Condition / expression", width: width("logic"), role: "data" },
   ];
 
   const memberIds = program.operations.map((o) => o.id);
   const groupCells = groupColumnCells(groupColumns, memberIds);
   const rows: Row[] = program.operations.map((op, i) => {
     const logic = [
-      op.condition ? `条件: ${op.condition}` : undefined,
-      op.expression ? `式: ${op.expression}` : undefined,
+      op.condition ? `if: ${op.condition}` : undefined,
+      op.expression ? `= ${op.expression}` : undefined,
     ].filter((s) => s !== undefined);
     return {
       id: op.id,

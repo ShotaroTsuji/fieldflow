@@ -43,7 +43,7 @@ export function renderHtml(diagram: Diagram, layout: GridLayout, routing: Routin
       : "";
 
   return `<!DOCTYPE html>
-<html lang="ja">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -60,9 +60,9 @@ ${description}
 <ul class="ff-legend">
 <li><span class="ff-swatch message"></span>Message</li>
 <li><span class="ff-swatch program"></span>Program</li>
-<li><span class="ff-line input"></span>入力 (field → operation)</li>
-<li><span class="ff-line output"></span>出力 (operation → field)</li>
-<li><span class="ff-dot"></span>分岐・合流点</li>
+<li><span class="ff-line input"></span>Input (field → operation)</li>
+<li><span class="ff-line output"></span>Output (operation → field)</li>
+<li><span class="ff-dot"></span>Branch / merge point</li>
 </ul>
 </header>
 <div class="diagram" style="width:${layout.width}px;height:${layout.height}px">

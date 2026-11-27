@@ -25,7 +25,7 @@ describe("HTML renderer", () => {
   });
 
   it("renders merged group cells with rowspan and pinned heights", () => {
-    expect(html).toMatch(/<td rowspan="2" class="ff-group"><div class="ff-c" style="height:\d+px">会員<\/div><\/td>/);
+    expect(html).toMatch(/<td rowspan="2" class="ff-group"><div class="ff-c" style="height:\d+px">Member<\/div><\/td>/);
     expect(html).toMatch(/<td rowspan="4" class="ff-group[^"]*"><div class="ff-c" style="height:\d+px">calculateAmount\(\)<\/div>/);
   });
 
@@ -111,7 +111,7 @@ describe("CLI", () => {
     const { io, out } = capture();
     expect(await main(["render", "examples/book-order.yaml", "--diagram", "book_order_flow", "--output", output], io)).toBe(0);
     expect(out).toContain(`wrote ${output}`);
-    expect(await readFile(output, "utf8")).toContain("書籍注文 データフロー");
+    expect(await readFile(output, "utf8")).toContain("Book Order Data Flow");
   });
 
   it("prints usage for unknown commands", async () => {

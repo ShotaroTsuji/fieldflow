@@ -1,37 +1,38 @@
-# 入荷系のメッセージ型: 取次からの出荷データと、物流センターでの入荷検品実績。
+# Inbound message types: shipment data from the book distributor and the
+# inspection results recorded at the distribution center.
 
 message_types:
   - id: distributor_shipment
-    name: 取次出荷データ
-    description: 取次 (書籍卸) から日次で受信する固定長レコード (Shift_JIS, 1レコード 106 バイト)。1レコード = 1伝票1タイトル
+    name: Distributor Shipment Record
+    description: "Fixed-length record received daily from the book distributor (Shift_JIS, 106 bytes per record). One record = one title on one delivery slip"
     group_columns:
-      - { id: category, name: 区分 }
+      - { id: category, name: Category }
     fields:
-      - { id: record_type, name: レコード区分, type: X(1), length: "1", required: true, description: "D: 明細", position: 1-1 }
-      - { id: distributor_code, name: 取次コード, type: X(4), length: "4", required: true, position: 2-5 }
-      - { id: slip_no, name: 伝票番号, type: 9(10), length: "10", required: true, position: 6-15 }
-      - { id: shipped_date, name: 出荷日, type: 9(8), length: "8", required: true, description: YYYYMMDD, position: 16-23 }
+      - { id: record_type, name: Record type, type: X(1), length: "1", required: true, description: "D: detail", position: 1-1 }
+      - { id: distributor_code, name: Distributor code, type: X(4), length: "4", required: true, position: 2-5 }
+      - { id: slip_no, name: Slip number, type: 9(10), length: "10", required: true, position: 6-15 }
+      - { id: shipped_date, name: Shipped date, type: 9(8), length: "8", required: true, description: YYYYMMDD, position: 16-23 }
       - { id: isbn, name: ISBN, type: 9(13), length: "13", required: true, position: 24-36 }
-      - { id: jan2, name: 書籍JANコード2段目, type: 9(13), length: "13", required: true, description: "192 + Cコード(4桁) + 本体価格(5桁) + チェックデジット", position: 37-49 }
-      - { id: title_kana, name: 書名カナ, type: X(40), length: "40", required: false, description: 半角カナ, position: 50-89 }
-      - { id: quantity, name: 出荷冊数, type: 9(5), length: "5", required: true, position: 90-94 }
-      - { id: trade_terms, name: 取引区分, type: 9(1), length: "1", required: true, description: "1: 委託 / 2: 注文 / 3: 常備 / 4: 買切", position: 95-95 }
-      - { id: wholesale_rate, name: 正味率, type: 9(3), length: "3", required: true, description: 本体価格に対する仕入掛率 (068 = 68%), position: 96-98 }
-      - { id: return_due_date, name: 委託期限, type: 9(8), length: "8", required: false, description: 委託・常備のみ。期限までは返品可能, position: 99-106 }
+      - { id: jan2, name: Second book JAN code, type: 9(13), length: "13", required: true, description: "192 + C-code (4 digits) + list price (5 digits) + check digit", position: 37-49 }
+      - { id: title_kana, name: Title (kana), type: X(40), length: "40", required: false, description: Half-width katakana, position: 50-89 }
+      - { id: quantity, name: Copies shipped, type: 9(5), length: "5", required: true, position: 90-94 }
+      - { id: trade_terms, name: Trade terms, type: 9(1), length: "1", required: true, description: "1: consignment / 2: firm order / 3: standing stock / 4: outright purchase", position: 95-95 }
+      - { id: wholesale_rate, name: Wholesale rate, type: 9(3), length: "3", required: true, description: "Purchase rate against the list price (068 = 68%)", position: 96-98 }
+      - { id: return_due_date, name: Return deadline, type: 9(8), length: "8", required: false, description: "Consignment and standing stock only. Copies can be returned until this date", position: 99-106 }
     groups:
-      - { id: slip, name: 伝票, column: category, fields: [record_type, distributor_code, slip_no, shipped_date] }
-      - { id: title, name: 商品, column: category, fields: [isbn, jan2, title_kana] }
-      - { id: terms, name: 数量・条件, column: category, fields: [quantity, trade_terms, wholesale_rate, return_due_date] }
+      - { id: slip, name: Slip, column: category, fields: [record_type, distributor_code, slip_no, shipped_date] }
+      - { id: title, name: Title, column: category, fields: [isbn, jan2, title_kana] }
+      - { id: terms, name: Quantity and terms, column: category, fields: [quantity, trade_terms, wholesale_rate, return_due_date] }
 
   - id: inbound_receipt
-    name: 入荷検品実績
-    description: 物流センターのハンディ端末で検品した結果。伝票単位で送信される
+    name: Inbound Inspection Result
+    description: Result of the inspection with handheld terminals at the distribution center. Sent per delivery slip
     fields:
-      - { id: receipt_id, name: 検品ID, type: string, length: "20", required: true }
-      - { id: slip_no, name: 伝票番号, type: string, length: "10", required: true }
+      - { id: receipt_id, name: Inspection ID, type: string, length: "20", required: true }
+      - { id: slip_no, name: Slip number, type: string, length: "10", required: true }
       - { id: isbn, name: ISBN, type: string, length: "13", required: true }
-      - { id: received_qty, name: 入荷数, type: integer, required: true, description: 良品として格納した冊数 }
-      - { id: damaged_qty, name: 汚破損数, type: integer, required: true, description: 帯切れ・カバー汚れ等で返品対象とした冊数 }
-      - { id: location_code, name: 格納ロケーション, type: string, length: "8", required: true, description: "棚番 (例: A-03-12)" }
-      - { id: received_at, name: 検品日時, type: timestamp, required: true }
-      - { id: worker_id, name: 作業者ID, type: string, length: "8", required: true }
+      - { id: received_qty, name: Copies received, type: integer, required: true, description: Copies put away as sellable }
+      - { id: damaged_qty, name: Copies damaged, type: integer, required: true, description: "Copies set aside for return, e.g. torn bands or soiled covers" }
+      - { id: location_code, name: Storage location, type: string, length: "8", required: true, description: "Shelf number (e.g. A-03-12)" }
+      - { id: received_at, name: Inspected at, type: timestamp, required: true }
+      - { id: worker_id, name: Worker ID, type: string, length: "8", required: true }

@@ -1,33 +1,33 @@
 programs:
   - id: reorder_planner
-    name: 補充発注計画
-    description: 更新後在庫が発注点を下回ったタイトル、および取り寄せが発生したタイトルの発注を提案する
+    name: Reorder Planner
+    description: Proposes orders for titles whose updated stock fell below the reorder point and for titles with back-orders
     operations:
       - id: issue_proposal_id
-        name: 提案ID採番
+        name: Issue proposal ID
         outputs: [reorder.proposal_id]
         expression: "'RP' + today('yyyyMMdd') + lpad(nextval('proposal_seq'), 8, '0')"
       - id: copy_isbn
-        name: ISBN設定
+        name: Set ISBN
         inputs: [updated_stock.isbn]
         outputs: [reorder.isbn]
       - id: select_distributor
-        name: 発注先決定
+        name: Select distributor
         inputs: [shipment.distributor_code]
         outputs: [reorder.distributor_code]
-        description: 直近に出荷した取次へ発注する
+        description: Orders from the distributor that shipped the title most recently
       - id: calc_order_qty
-        name: 発注数計算
+        name: Calculate order quantity
         inputs: [updated_stock.available, updated_stock.on_order, reservation_result.backorder_qty]
         outputs: [reorder.order_qty]
-        condition: available + on_order < reorder_point(isbn) または backorder_qty > 0
+        condition: available + on_order < reorder_point(isbn) or backorder_qty > 0
         expression: "max(backorder_qty, target_stock(isbn) - available - on_order)"
       - id: classify
-        name: 発注区分判定
+        name: Classify order
         inputs: [reservation_result.backorder_qty]
         outputs: [reorder.order_type, reorder.reason]
-        expression: "backorder_qty > 0 ? ('CUSTOMER', '客注の在庫不足') : ('REPLENISH', '発注点割れ')"
+        expression: "backorder_qty > 0 ? ('CUSTOMER', 'Shortage for a customer order') : ('REPLENISH', 'Below reorder point')"
       - id: stamp_proposed_at
-        name: 提案日時設定
+        name: Set proposal time
         outputs: [reorder.proposed_at]
         expression: now()

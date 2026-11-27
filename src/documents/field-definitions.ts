@@ -17,12 +17,12 @@ import {
 } from "./page.js";
 
 /**
- * フィールド定義書: every message type with its fields, logical groups and any
+ * Field definitions: every message type with its fields, logical groups and any
  * additional field attributes, followed by the messages that use each type.
  */
 export function renderFieldDefinitions(spec: Specification, lineage = new Lineage(spec)): string {
   const summary = `<div class="ff-table-wrap"><table class="ff-doc-table">
-<thead><tr><th>メッセージ型</th><th>フィールド数</th><th>使用メッセージ</th><th>説明</th></tr></thead>
+<thead><tr><th>Message type</th><th>Fields</th><th>Used by messages</th><th>Description</th></tr></thead>
 <tbody>
 ${spec.messageTypes
   .map(
@@ -35,14 +35,14 @@ ${spec.messageTypes
   const sections = spec.messageTypes.map((t) => messageTypeSection(t, lineage)).join("\n");
   const messages = messagesSection(spec, lineage);
   return documentPage({
-    title: "フィールド定義書",
+    title: "Field Definitions",
     file: DOCUMENT_FILES.fieldDefinitions,
-    lead: "メッセージ型ごとのフィールド定義。グループ列は論理的な分類であり、物理的なデータ構造を表すものではない。",
+    lead: "Field definitions for each message type. Group columns are logical classifications and do not describe the physical data structure.",
     toc: [
       ...spec.messageTypes.map((t) => ({ id: anchors.messageType(t.id), label: label(t.id, t.name) })),
-      { id: "messages", label: "メッセージ一覧" },
+      { id: "messages", label: "Messages" },
     ],
-    body: `<h2>メッセージ型一覧</h2>\n${summary}\n${sections}\n${messages}`,
+    body: `<h2>Message types</h2>\n${summary}\n${sections}\n${messages}`,
   });
 }
 
@@ -59,13 +59,13 @@ function messageTypeSection(type: MessageType, lineage: Lineage): string {
 
   const head = [
     ...groupColumns.map((c) => `<th>${escapeHtml(c.title)}</th>`),
-    "<th>No.</th><th>フィールドID</th><th>フィールド名</th><th>型</th><th>長さ</th><th>必須</th><th>説明</th>",
+    "<th>No.</th><th>Field ID</th><th>Field name</th><th>Type</th><th>Length</th><th>Required</th><th>Description</th>",
     ...attributeKeys.map((k) => `<th>${escapeHtml(k)}</th>`),
   ].join("");
   const rows = type.fields
     .map((field, i) => {
       const groups = groupCellsHtml(groupCells, i);
-      const required = field.required === undefined ? "" : field.required ? "必須" : "任意";
+      const required = field.required === undefined ? "" : field.required ? "Yes" : "No";
       const attributes = attributeKeys.map((k) => `<td>${formatAttribute(field.attributes[k])}</td>`).join("");
       return `<tr id="${anchors.field(type.id, field.id)}">${groups}<td class="ff-num">${i + 1}</td><td class="ff-nowrap">${code(field.id)}</td><td>${escapeHtml(field.name ?? "")}</td><td>${field.type ? code(field.type) : ""}</td><td>${escapeHtml(field.length ?? "")}</td><td class="ff-nowrap">${required}</td><td>${text(field.description)}</td>${attributes}</tr>`;
     })
@@ -74,8 +74,8 @@ function messageTypeSection(type: MessageType, lineage: Lineage): string {
   const messages = lineage.messagesOfType(type.id);
   const meta = `<dl class="ff-meta">
 <dt>ID</dt><dd>${code(type.id)}</dd>
-<dt>フィールド数</dt><dd>${type.fields.length}</dd>
-<dt>使用メッセージ</dt><dd>${messages.length > 0 ? `<ul>${messages.map((m) => `<li>${messageLink(m.id, m.name)}</li>`).join("")}</ul>` : '<span class="ff-none">なし</span>'}</dd>
+<dt>Fields</dt><dd>${type.fields.length}</dd>
+<dt>Used by messages</dt><dd>${messages.length > 0 ? `<ul>${messages.map((m) => `<li>${messageLink(m.id, m.name)}</li>`).join("")}</ul>` : '<span class="ff-none">None</span>'}</dd>
 </dl>`;
 
   return `<section id="${anchors.messageType(type.id)}">
@@ -100,14 +100,14 @@ function groupsTable(type: MessageType, columns: ResolvedGroupColumn[]): string 
       const members = [...g.members].sort((a, b) => (position.get(a) ?? 0) - (position.get(b) ?? 0));
       const first = members[0];
       const last = members.at(-1);
-      const range = first === last ? code(first ?? "") : `${code(first ?? "")} 〜 ${code(last ?? "")}`;
+      const range = first === last ? code(first ?? "") : `${code(first ?? "")} – ${code(last ?? "")}`;
       const description = type.groups.find((x) => x.id === g.id && x.column === g.column)?.description;
-      return `<tr><td>${escapeHtml(column.title)}</td><td class="ff-nowrap">${code(g.id)}</td><td>${escapeHtml(g.name ?? "")}</td><td>${range} <span class="ff-muted">(${members.length}項目)</span></td><td>${text(description)}</td></tr>`;
+      return `<tr><td>${escapeHtml(column.title)}</td><td class="ff-nowrap">${code(g.id)}</td><td>${escapeHtml(g.name ?? "")}</td><td>${range} <span class="ff-muted">(${members.length} fields)</span></td><td>${text(description)}</td></tr>`;
     }),
   );
-  return `<h3>グループ</h3>
+  return `<h3>Groups</h3>
 <div class="ff-table-wrap"><table class="ff-doc-table">
-<thead><tr><th>グループ列</th><th>グループID</th><th>名称</th><th>対象フィールド</th><th>説明</th></tr></thead>
+<thead><tr><th>Group column</th><th>Group ID</th><th>Name</th><th>Fields</th><th>Description</th></tr></thead>
 <tbody>
 ${rows.join("\n")}
 </tbody></table></div>`;
@@ -121,10 +121,10 @@ function messagesSection(spec: Specification, lineage: Lineage): string {
     })
     .join("\n");
   return `<section id="messages">
-<h2>メッセージ一覧</h2>
-<p class="ff-description">データフロー上に現れるメッセージと、そのフォーマット(メッセージ型)。</p>
+<h2>Messages</h2>
+<p class="ff-description">Messages that appear in the data flow and their formats (message types).</p>
 <div class="ff-table-wrap"><table class="ff-doc-table">
-<thead><tr><th>メッセージ</th><th>メッセージ型</th><th>生成するプログラム</th><th>参照するプログラム</th><th>説明</th></tr></thead>
+<thead><tr><th>Message</th><th>Message type</th><th>Written by</th><th>Read by</th><th>Description</th></tr></thead>
 <tbody>
 ${rows}
 </tbody></table></div>

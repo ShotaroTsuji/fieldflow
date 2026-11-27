@@ -1,9 +1,9 @@
 diagrams:
   - id: book_inventory_flow
-    name: 書籍在庫管理 データフロー
+    name: Book Inventory Data Flow
     description: |-
-      取次出荷データ・入荷検品実績・在庫引当要求から、更新後在庫・引当結果・補充発注提案・在庫移動履歴を作成するまでのフィールド単位のデータフロー。
-      現在庫と更新後在庫は同じ在庫レコード型の別メッセージ。在庫更新は自身が出力した実在庫数・引当済数から有効在庫数を算出する。
+      Field-level data flow from the distributor shipment, the inbound inspection result and the stock reservation request to the updated stock, the reservation result, the reorder proposal and the stock movement log.
+      The current stock and the updated stock are separate messages of the same stock record type. The stock updater calculates the available stock from the on-hand and allocated quantities it has just written itself.
     layout:
       column_gap: 110
       row_gap: 80

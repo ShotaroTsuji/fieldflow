@@ -51,15 +51,15 @@ function renderIndex(spec: Specification, lineage: Lineage, withDiagrams: boolea
   const fieldCount = spec.messageTypes.reduce((n, t) => n + t.fields.length, 0);
   const operationCount = spec.programs.reduce((n, p) => n + p.operations.length, 0);
   const documents = [
-    [DOCUMENT_FILES.fieldDefinitions, "フィールド定義書", `メッセージ型 ${spec.messageTypes.length} 件、フィールド ${fieldCount} 件の定義と、メッセージ ${spec.messages.length} 件の一覧。`],
-    [DOCUMENT_FILES.fieldMappings, "フィールドマッピング一覧表", "フィールドごとの設定元・変換処理・起点フィールド・参照先。"],
-    [DOCUMENT_FILES.programSpecs, "プログラム変換仕様書", `プログラム ${spec.programs.length} 件、処理 ${operationCount} 件の変換仕様。`],
+    [DOCUMENT_FILES.fieldDefinitions, "Field Definitions", `Definitions of ${spec.messageTypes.length} message types with ${fieldCount} fields, and a list of ${spec.messages.length} messages.`],
+    [DOCUMENT_FILES.fieldMappings, "Field Mappings", "For each field: its sources, the operations that set it, its origin fields and where it is read."],
+    [DOCUMENT_FILES.programSpecs, "Program Specifications", `Transformations of ${spec.programs.length} programs with ${operationCount} operations.`],
   ];
   const card = (href: string, title: string, description: string) =>
     `<li><strong><a href="${escapeHtml(href)}">${escapeHtml(title)}</a></strong><p>${escapeHtml(description)}</p></li>`;
   const diagramCards = spec.diagrams.map((d) => {
     const tables = d.placements.length;
-    const summary = d.description ?? `${tables} 個の表`;
+    const summary = d.description ?? `${tables} tables`;
     return card(diagramFile(d.id), d.name ?? d.id, summary);
   });
   const unused = spec.messages.reduce((n, m) => {
@@ -71,11 +71,11 @@ function renderIndex(spec: Specification, lineage: Lineage, withDiagrams: boolea
   }, 0);
 
   return documentPage({
-    title: "データフロー仕様ドキュメント",
+    title: "Data Flow Documentation",
     file: DOCUMENT_FILES.index,
-    lead: `仕様データから生成されたドキュメント一式。メッセージ ${spec.messages.length} 件、プログラム ${spec.programs.length} 件、どの処理からも参照・設定されないフィールド ${unused} 件。`,
-    body: `<h2>ドキュメント</h2>
+    lead: `Documents generated from the specification: ${spec.messages.length} messages, ${spec.programs.length} programs, and ${unused} fields that no operation reads or writes.`,
+    body: `<h2>Documents</h2>
 <ul class="ff-cards">${documents.map(([href, title, description]) => card(href!, title!, description!)).join("")}</ul>
-${withDiagrams && diagramCards.length > 0 ? `<h2>データフロー図</h2>\n<ul class="ff-cards">${diagramCards.join("")}</ul>` : ""}`,
+${withDiagrams && diagramCards.length > 0 ? `<h2>Data flow diagrams</h2>\n<ul class="ff-cards">${diagramCards.join("")}</ul>` : ""}`,
   });
 }

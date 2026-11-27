@@ -13,10 +13,10 @@ const pad = (n: number) => String(n).padStart(3, "0");
 
 const sourceFields = Array.from({ length: FIELD_COUNT }, (_, i) => ({
   id: `f${pad(i + 1)}`,
-  name: `項目${i + 1}`,
+  name: `Item ${i + 1}`,
   type: i % 3 === 0 ? "N12" : i % 3 === 1 ? "AN20" : "ANS40",
   required: i % 4 !== 3,
-  description: i % 10 === 0 ? `セクション ${SECTIONS[Math.floor(i / 15)]} の先頭項目。長い説明文が折り返されることを確認するためのテキスト` : undefined,
+  description: i % 10 === 0 ? `First field of the ${SECTIONS[Math.floor(i / 15)]} section. A long description to check that the text wraps over several lines.` : undefined,
 }));
 const sectionGroups = SECTIONS.map((section, s) => ({
   id: section,
@@ -40,12 +40,12 @@ const operations = targetFields.map((target, i) => {
     i % 7 === 6 ? [] : i % 3 === 0 ? [`src.f${pad(2 * i + 1)}`, `src.f${pad(2 * i + 2)}`] : [`src.f${pad(2 * i + 1)}`];
   return {
     id: `map_${target.id}`,
-    name: inputs.length === 0 ? "定数設定" : inputs.length > 1 ? "結合" : "転記",
+    name: inputs.length === 0 ? "Set constant" : inputs.length > 1 ? "Combine" : "Copy",
     inputs,
     outputs: [`dst.${target.id}`],
   };
 });
-operations.push({ id: "fan_out_key", name: "キー分配", inputs: ["src.f001"], outputs: ["dst.t010", "dst.t020", "dst.t030"] });
+operations.push({ id: "fan_out_key", name: "Distribute key", inputs: ["src.f001"], outputs: ["dst.t010", "dst.t020", "dst.t030"] });
 
 const spec = {
   message_types: [

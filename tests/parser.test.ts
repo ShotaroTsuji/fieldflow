@@ -15,14 +15,14 @@ describe("YAML parser", () => {
     const request = spec.messageTypes[0]!;
     expect(request.fields.slice(0, 4).map((f) => f.id)).toEqual(["request_id", "ordered_at", "member_id", "email"]);
     expect(request.fields[0]).toMatchObject({ id: "request_id", type: "string", length: "36", required: true, attributes: { json_path: "$.requestId" } });
-    expect(request.groups[0]).toEqual({ id: "request", name: "リクエスト", column: "category", fields: ["request_id", "ordered_at"] });
-    expect(request.groupColumns).toEqual([{ id: "category", name: "区分" }]);
-    expect(spec.messages.find((m) => m.id === "order")).toEqual({ id: "order", type: "order", name: "注文" });
+    expect(request.groups[0]).toEqual({ id: "request", name: "Request", column: "category", fields: ["request_id", "ordered_at"] });
+    expect(request.groupColumns).toEqual([{ id: "category", name: "Category" }]);
+    expect(spec.messages.find((m) => m.id === "order")).toEqual({ id: "order", type: "order", name: "Order" });
 
     const intake = spec.programs.find((p) => p.id === "order_intake")!;
     expect(intake.operations[5]).toMatchObject({
       id: "calc_subtotal",
-      name: "小計計算",
+      name: "Calculate subtotal",
       inputs: [
         { message: "web_order", field: "list_price" },
         { message: "web_order", field: "quantity" },
