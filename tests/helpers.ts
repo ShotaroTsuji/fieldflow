@@ -73,3 +73,37 @@ export function countCrossings(routes: RoutedEdge[], related: (a: string, b: str
   }
   return points.size;
 }
+
+/**
+ * Places where unrelated routes come closer than `distance` without meeting:
+ * parallel segments that overlap side by side, or a bend next to another route.
+ */
+export function closeApproaches(routes: RoutedEdge[], related: (a: string, b: string) => boolean, distance: number): string[] {
+  const segments = routes.flatMap((r) => r.points.slice(1).map((b, k) => ({ id: r.edgeId, a: r.points[k]!, b })));
+  const lo = (s: number, e: number) => Math.min(s, e);
+  const hi = (s: number, e: number) => Math.max(s, e);
+  const found: string[] = [];
+  for (const [k, s] of segments.entries()) {
+    for (const t of segments.slice(k + 1)) {
+      if (s.id === t.id || related(s.id, t.id)) continue;
+      const horizontal = s.a.y === s.b.y;
+      if (horizontal !== (t.a.y === t.b.y)) continue;
+      const gap = horizontal ? Math.abs(s.a.y - t.a.y) : Math.abs(s.a.x - t.a.x);
+      const [sa, sb, ta, tb] = horizontal ? [s.a.x, s.b.x, t.a.x, t.b.x] : [s.a.y, s.b.y, t.a.y, t.b.y];
+      const overlap = Math.min(hi(sa, sb), hi(ta, tb)) - Math.max(lo(sa, sb), lo(ta, tb));
+      if (gap > 0 && gap < distance && overlap > 0) found.push(`${s.id} runs ${gap}px from ${t.id}`);
+    }
+  }
+  for (const route of routes) {
+    for (const p of route.points.slice(1, -1)) {
+      for (const t of segments) {
+        if (t.id === route.edgeId || related(t.id, route.edgeId)) continue;
+        const dx = t.a.x === t.b.x ? Math.abs(p.x - t.a.x) : Math.max(0, lo(t.a.x, t.b.x) - p.x, p.x - hi(t.a.x, t.b.x));
+        const dy = t.a.y === t.b.y ? Math.abs(p.y - t.a.y) : Math.max(0, lo(t.a.y, t.b.y) - p.y, p.y - hi(t.a.y, t.b.y));
+        const gap = Math.hypot(dx, dy);
+        if (gap > 0 && gap < distance) found.push(`${route.edgeId} bends ${gap.toFixed(1)}px from ${t.id}`);
+      }
+    }
+  }
+  return found;
+}

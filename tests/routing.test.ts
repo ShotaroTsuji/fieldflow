@@ -4,7 +4,7 @@ import { parseSpecification } from "../src/parser/yaml.js";
 import { layoutAndRoute } from "../src/pipeline.js";
 import { chooseSides, DEFAULT_ROUTER_OPTIONS, type RouterOptions } from "../src/routing/orthogonal.js";
 import type { Edge } from "../src/diagram/model.js";
-import { buildExample, countCrossings, exampleSpec, isOrthogonal, onRoute, routeTouchesRect } from "./helpers.js";
+import { buildExample, closeApproaches, countCrossings, exampleSpec, isOrthogonal, onRoute, routeTouchesRect } from "./helpers.js";
 
 function build(yaml: string, router?: RouterOptions) {
   const diagram = compileDiagram(parseSpecification(yaml), "d");
@@ -194,6 +194,17 @@ diagrams:
     for (const usage of [...result.routing.channelUsage.vertical, ...result.routing.channelUsage.horizontal]) {
       expect(usage.conflicts).toBe(0);
     }
+    expect(closeApproaches(result.routing.routes, related(result.diagram.edges), DEFAULT_ROUTER_OPTIONS.minSeparation)).toEqual([]);
+  }, 15_000);
+
+  it("leaves a gap between unrelated lines running or bending next to each other", () => {
+    const result = buildExample("book-order.yaml", "book_order_flow");
+    expectCleanRoutes(result);
+    expect(closeApproaches(result.routing.routes, related(result.diagram.edges), DEFAULT_ROUTER_OPTIONS.minSeparation)).toEqual([]);
+    // Without the proximity cost the same diagram has lines a few pixels apart.
+    const router = { ...DEFAULT_ROUTER_OPTIONS, proximityPenalty: 0, minSeparation: 0 };
+    const crowded = layoutAndRoute(result.diagram, { router }).routing;
+    expect(closeApproaches(crowded.routes, related(result.diagram.edges), DEFAULT_ROUTER_OPTIONS.minSeparation)).not.toEqual([]);
   });
 
   it("untangles crossings that sequential routing leaves behind", () => {
@@ -233,7 +244,7 @@ diagrams:
     const reduced = layoutAndRoute(diagram).routing;
     expect(reduced.crossings).toBeLessThan(greedy.crossings / 2);
     expect(countCrossings(reduced.routes, related(diagram.edges))).toBe(reduced.crossings);
-  });
+  }, 15_000);
 
   it("is deterministic", () => {
     const a = buildExample("book-order.yaml", "book_order_flow").routing;

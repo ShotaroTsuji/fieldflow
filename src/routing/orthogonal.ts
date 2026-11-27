@@ -25,6 +25,13 @@ export interface RouterOptions {
   overlapPenalty: number;
   /** Cost of touching (bending at / ending on) a node used by an unrelated edge. */
   touchPenalty: number;
+  /**
+   * Lines of unrelated edges closer than this (but not on the same coordinate)
+   * look as if they touched, so running parallel to one, or bending next to
+   * one, that close costs proximityPenalty.
+   */
+  minSeparation: number;
+  proximityPenalty: number;
   /** Length multiplier for segments shared with a compatible edge. */
   shareFactor: number;
   /** Rounds of rip-up-and-reroute for edges that still overlap or touch unrelated edges. */
@@ -45,6 +52,8 @@ export const DEFAULT_ROUTER_OPTIONS: RouterOptions = {
   crossingPenalty: 80,
   overlapPenalty: 5000,
   touchPenalty: 1500,
+  minSeparation: 8,
+  proximityPenalty: 400,
   shareFactor: 0.25,
   rerouteRounds: 4,
   crossingRounds: 3,
@@ -213,6 +222,9 @@ class Router {
   private readonly ys: number[];
   private readonly nx: number;
   private readonly ny: number;
+  /** Grid indexes of the other coordinates closer than minSeparation, per x / y index. */
+  private readonly nearX: number[][];
+  private readonly nearY: number[][];
   private readonly hBlocked: Uint8Array;
   private readonly vBlocked: Uint8Array;
   private readonly portNode: Uint8Array;
@@ -256,6 +268,8 @@ class Router {
     this.ys = [...ys].filter((y) => y >= 0 && y <= input.height).sort((a, b) => a - b);
     this.nx = this.xs.length;
     this.ny = this.ys.length;
+    this.nearX = neighbours(this.xs, options.minSeparation);
+    this.nearY = neighbours(this.ys, options.minSeparation);
     const nodes = this.nx * this.ny;
     this.hBlocked = new Uint8Array(nodes);
     this.vBlocked = new Uint8Array(nodes);
@@ -492,10 +506,15 @@ class Router {
   private score(): RouteScore {
     const nodeCount = this.nx * this.ny;
     let conflicts = 0;
+    let near = 0;
     let crossings = 0;
     let cost = 0;
     for (const [key, users] of this.segmentUse) {
       if (users.some((a, i) => users.some((b, k) => k > i && !this.compatible(a, b)))) conflicts++;
+      // Each close pair of segments is counted from the lower key.
+      for (const other of this.nearSegmentKeys(key)) {
+        if (other > key && users.some((a) => this.unrelatedOnSegment(a, other))) near++;
+      }
       const vertical = key >= nodeCount;
       const node = vertical ? key - nodeCount : key;
       const i = node % this.nx;
@@ -508,7 +527,11 @@ class Router {
       this.crossingsAt(node, () => (crossing = true));
       if (crossing) crossings++;
       const bent = new Set<number>();
-      for (const [, mask] of users) if (popcount(mask) === 2 && !straight.includes(mask)) bent.add(mask);
+      for (const [e, mask] of users) {
+        if (!isBend(mask)) continue;
+        bent.add(mask);
+        if (this.nearUnrelatedNode(e, node)) near++;
+      }
       cost += bent.size * this.options.bendPenalty;
       for (let a = 0; a < users.length; a++) {
         for (let b = a + 1; b < users.length; b++) {
@@ -520,7 +543,7 @@ class Router {
         }
       }
     }
-    return { conflicts, crossings, cost };
+    return { conflicts, near, crossings, cost };
   }
 
   /**
@@ -606,7 +629,11 @@ class Router {
 
         const length = Math.abs(xs[ni]! - xs[i]!) + Math.abs(ys[nj]! - ys[j]!);
         let step = this.segmentCount[segment] ? this.segmentCost(edge.index, segment, length) : length;
-        if (nd !== dir) step += options.bendPenalty + (this.nodeCount[node] ? this.bendCost(edge.index, node) : 0);
+        if (this.nearUnrelatedSegment(edge.index, segment)) step += options.proximityPenalty;
+        if (nd !== dir) {
+          step += options.bendPenalty + (this.nodeCount[node] ? this.bendCost(edge.index, node) : 0);
+          if (this.nearUnrelatedNode(edge.index, node)) step += options.proximityPenalty;
+        }
         if (next !== goal && this.nodeCount[next]) step += this.arrivalCost(edge.index, next, nd);
         if (this.stubFlag[next]) {
           const stubOwners = this.stubEnd.get(next)!;
@@ -636,6 +663,54 @@ class Router {
       default:
         return this.nx * this.ny + this.node(i, j - 1);
     }
+  }
+
+  /** Parallel segment keys closer than minSeparation to the given one. */
+  private nearSegmentKeys(segment: number): number[] {
+    const nodes = this.nx * this.ny;
+    if (segment < nodes) {
+      const i = segment % this.nx;
+      return this.nearY[(segment - i) / this.nx]!.map((nj) => nj * this.nx + i);
+    }
+    const node = segment - nodes;
+    const i = node % this.nx;
+    return this.nearX[i]!.map((ni) => nodes + node - i + ni);
+  }
+
+  /** Does an unrelated edge run parallel to the segment, closer than minSeparation? */
+  private nearUnrelatedSegment(edge: number, segment: number): boolean {
+    const nodes = this.nx * this.ny;
+    const vertical = segment >= nodes;
+    const node = vertical ? segment - nodes : segment;
+    const i = node % this.nx;
+    const j = (node - i) / this.nx;
+    if (vertical) {
+      for (const ni of this.nearX[i]!) if (this.unrelatedOnSegment(edge, nodes + j * this.nx + ni)) return true;
+    } else {
+      for (const nj of this.nearY[j]!) if (this.unrelatedOnSegment(edge, nj * this.nx + i)) return true;
+    }
+    return false;
+  }
+
+  /** Does an unrelated edge pass closer than minSeparation to a bend at the node, along its grid row or column? */
+  private nearUnrelatedNode(edge: number, node: number): boolean {
+    const i = node % this.nx;
+    const j = (node - i) / this.nx;
+    for (const ni of this.nearX[i]!) if (this.unrelatedAtNode(edge, j * this.nx + ni)) return true;
+    for (const nj of this.nearY[j]!) if (this.unrelatedAtNode(edge, nj * this.nx + i)) return true;
+    return false;
+  }
+
+  private unrelatedOnSegment(edge: number, segment: number): boolean {
+    if (!this.segmentCount[segment]) return false;
+    for (const other of this.segmentUse.get(segment)!) if (!this.compatible(edge, other)) return true;
+    return false;
+  }
+
+  private unrelatedAtNode(edge: number, node: number): boolean {
+    if (!this.nodeCount[node]) return false;
+    for (const [other] of this.nodeUse.get(node)!) if (!this.compatible(edge, other)) return true;
+    return false;
   }
 
   private segmentCost(edge: number, segment: number, length: number): number {
@@ -713,7 +788,10 @@ class Router {
     }
   }
 
-  /** Does the edge share a segment with, or touch (other than a clean crossing), an unrelated edge? */
+  /**
+   * Does the edge share a segment with, touch (other than a clean crossing), or
+   * run or bend closer than minSeparation to an unrelated edge?
+   */
   private hasConflict(edge: number): boolean {
     const path = this.paths.get(edge)!;
     const perpendicular = [(1 << UP) | (1 << DOWN), (1 << LEFT) | (1 << RIGHT)];
@@ -721,10 +799,12 @@ class Router {
       const a = path[k - 1]!;
       const key = this.segmentKey(a % this.nx, Math.floor(a / this.nx), directionBetween(a, path[k]!, this.nx));
       if (this.segmentUse.get(key)!.some((other) => !this.compatible(edge, other))) return true;
+      if (this.nearUnrelatedSegment(edge, key)) return true;
     }
     for (const node of path) {
       const users = this.nodeUse.get(node)!;
       const mine = users.find(([e]) => e === edge)![1];
+      if (isBend(mine) && this.nearUnrelatedNode(edge, node)) return true;
       for (const [other, mask] of users) {
         if (this.compatible(edge, other)) continue;
         const cleanCrossing = perpendicular.includes(mine) && perpendicular.includes(mask) && mine !== mask;
@@ -805,13 +885,30 @@ type GridWindow = [number, number, number, number];
 interface RouteScore {
   /** Overlapping segments and touching nodes of unrelated edges. */
   conflicts: number;
+  /** Unrelated lines running or bending closer than minSeparation. */
+  near: number;
   crossings: number;
   /** Total drawn length plus bend penalties. */
   cost: number;
 }
 
 function compareScores(a: RouteScore, b: RouteScore): number {
-  return a.conflicts - b.conflicts || a.crossings - b.crossings || a.cost - b.cost;
+  return a.conflicts - b.conflicts || a.near - b.near || a.crossings - b.crossings || a.cost - b.cost;
+}
+
+/** A side mask with two perpendicular sides: the line turns at this node. */
+function isBend(mask: number): boolean {
+  return popcount(mask) === 2 && mask !== ((1 << LEFT) | (1 << RIGHT)) && mask !== ((1 << UP) | (1 << DOWN));
+}
+
+/** For each sorted coordinate, the indexes of the others closer than `distance`. */
+function neighbours(sorted: number[], distance: number): number[][] {
+  return sorted.map((v, k) => {
+    const result: number[] = [];
+    for (let m = k - 1; m >= 0 && v - sorted[m]! < distance; m--) result.push(m);
+    for (let m = k + 1; m < sorted.length && sorted[m]! - v < distance; m++) result.push(m);
+    return result;
+  });
 }
 
 function popcount(mask: number): number {

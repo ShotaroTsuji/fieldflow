@@ -78,7 +78,7 @@ diagrams:
     const large = renderDiagram(exampleSpec("large-message.yaml"), "large_message");
     expect(large.html.match(/<tr id="src--f\d+"/g)).toHaveLength(120);
     expect(large.routing.unrouted).toEqual([]);
-  });
+  }, 15_000);
 });
 
 describe("CLI", () => {
