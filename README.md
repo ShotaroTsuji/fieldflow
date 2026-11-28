@@ -11,7 +11,7 @@ npm install
 npm run fieldflow -- validate examples/book-order.yaml
 npm run fieldflow -- render examples/book-order.yaml --diagram book_order_flow --output dist/book-order.html
 npm run fieldflow -- docs examples/book-inventory --output dist/book-inventory
-npm run examples   # generates the documentation set of every sample into dist/<sample>/
+npm run examples   # generates the documentation set of every sample into dist/<sample>/, plus dist/index.html
 npm test
 npm run test:browser   # layout checks in a real browser (Chrome or Playwright's Chromium)
 ```
@@ -40,7 +40,7 @@ warning [multiple-writers] field:dst.t010: written by 2 operations: summarizer.m
 
 ## Samples
 
-`npm run examples` writes each sample's documentation set (index, three documents and the diagrams) into its own directory.
+`npm run examples` writes each sample's documentation set (index, three documents and the diagrams) into its own directory, and `dist/index.html` linking to all of them, so `dist/` can be deployed to any static host as it is.
 
 | Spec | Output | Shows |
 |---|---|---|

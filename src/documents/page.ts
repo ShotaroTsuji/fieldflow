@@ -45,6 +45,8 @@ export interface PageOptions {
   body: string;
   /** Table of contents entries: anchor id and label. */
   toc?: Array<{ id: string; label: string }>;
+  /** Navigation bar links (default: the documentation site's, see siteNav). */
+  nav?: NavLink[];
 }
 
 export function documentPage(options: PageOptions): string {
@@ -64,7 +66,7 @@ export function documentPage(options: PageOptions): string {
 ${DOCUMENT_STYLESHEET}</style>
 </head>
 <body>
-${renderNav(siteNav(), options.file)}
+${renderNav(options.nav ?? siteNav(), options.file)}
 <main class="ff-doc">
 <h1>${escapeHtml(options.title)}</h1>
 ${lead}
